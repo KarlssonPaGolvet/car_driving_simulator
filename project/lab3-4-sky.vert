@@ -1,0 +1,16 @@
+#version 150
+
+in vec3 in_Position;
+in vec2 inTexCoord;
+
+uniform mat4 skyMatrix;
+uniform mat4 projectionMatrix;
+
+out vec2 texCoord;
+
+void main(void)
+{
+  texCoord = inTexCoord;
+
+  gl_Position = projectionMatrix * skyMatrix * vec4(in_Position, 1.0);
+}
