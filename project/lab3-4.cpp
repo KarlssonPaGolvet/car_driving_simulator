@@ -11,6 +11,8 @@
 #include "LittleOBJLoader.h"
 #include "LoadTGA.h"
 #include "VectorUtils4.h"
+#include "Car.h"
+#include "Map.h"
 
 // uses framework OpenGL
 // uses framework Cocoa
@@ -27,7 +29,7 @@
 
 #define bottom -0.5
 
-#define kGroundSize 100.0f
+#define kGroundSize 120.0f
 
 // Ground
 vec3 vertices[] =
@@ -93,7 +95,9 @@ mat4 lookAtMatrix = lookAt(24.0f, 10.0f, 0.0f,
 
 // Globals
 Model *blade, *balcony, *roof, *walls; // Windmill
-Model *teapot;
+Car car;
+Map map;
+//Model *car;
 Model *ground, *skybox;
 mat4 rot, rot2, trans, total;
 mat4 skyMatrix;
@@ -111,14 +115,16 @@ void init(void)
 {
 	glutRepeatingTimer(10);
 
+	map.LoadMapFromFile("map1.map");
+
 	// Windmill
 	blade = LoadModel("windmill/blade.obj");
 	balcony = LoadModel("windmill/windmill-balcony.obj");
 	roof = LoadModel("windmill/windmill-roof.obj");
 	walls = LoadModel("windmill/windmill-walls2.obj");
 
-	// Teapot
-	teapot = LoadModel("models/various/teapot.obj");
+	// Car
+	car.SetModel(LoadModel("car/Car-Model/Car.obj"));
 
 	// Environment
 	ground = LoadDataToModel(vertices, vertex_normals, tex_coords, &groundColor, indices, 4, 6);
@@ -157,120 +163,90 @@ void init(void)
 	printError("init arrays");
 }
 
+bool freeCam{false};
+
+void toggleFreeCam(){
+	freeCam = !freeCam;
+}
+
+bool debugWasPressedLastFrame{false};
 /*
 Function that controls movement in the program
 */
 void checkKeys() 
 {
-	if (glutKeyIsDown('w')) // Moving forwards
-	{
-		lookAtMatrix = T(0, 0, 0.4) * lookAtMatrix;
-	}	
-	if (glutKeyIsDown('a')) // Moving left
-	{
-		lookAtMatrix = T(0.4, 0, 0) * lookAtMatrix;
-	}	
-	if (glutKeyIsDown('s')) // Moving backwards
-	{
-		lookAtMatrix = T(0, 0, -0.4) * lookAtMatrix;
-	}	
-	if (glutKeyIsDown('d')) // Moving right
-	{
-		lookAtMatrix = T(-0.4, 0, 0) * lookAtMatrix;
-	}	
-	if (glutKeyIsDown(GLUT_KEY_UP)) // Moving up
-	{
-		lookAtMatrix = T(0, -0.4, 0) * lookAtMatrix;
-	}	
-	if (glutKeyIsDown(GLUT_KEY_DOWN)) // Moving down
-	{
-		lookAtMatrix = T(0, 0.4, 0) * lookAtMatrix;
+	if (glutKeyIsDown('.')){
+		if (!debugWasPressedLastFrame)
+		{
+			toggleFreeCam();
+		}
+		debugWasPressedLastFrame = true;
 	}
-	if (glutKeyIsDown(GLUT_KEY_LEFT)) // Rotating left
+	else
 	{
-		lookAtMatrix = Ry(-M_PI/200) * lookAtMatrix;
+		debugWasPressedLastFrame = false;
 	}
-	if (glutKeyIsDown(GLUT_KEY_RIGHT)) // Rotating right
-	{
-		lookAtMatrix = Ry(M_PI/200) * lookAtMatrix;
+
+	if(freeCam){
+
+		if (glutKeyIsDown('w')) // Moving forwards
+		{
+			lookAtMatrix = T(0, 0, 0.4) * lookAtMatrix;
+		}	
+		if (glutKeyIsDown('a')) // Moving left
+		{
+			lookAtMatrix = T(0.4, 0, 0) * lookAtMatrix;
+		}	
+		if (glutKeyIsDown('s')) // Moving backwards
+		{
+			lookAtMatrix = T(0, 0, -0.4) * lookAtMatrix;
+		}	
+		if (glutKeyIsDown('d')) // Moving right
+		{
+			lookAtMatrix = T(-0.4, 0, 0) * lookAtMatrix;
+		}	
+		if (glutKeyIsDown(GLUT_KEY_UP)) // Moving up
+		{
+			lookAtMatrix = T(0, -0.4, 0) * lookAtMatrix;
+		}	
+		if (glutKeyIsDown(GLUT_KEY_DOWN)) // Moving down
+		{
+			lookAtMatrix = T(0, 0.4, 0) * lookAtMatrix;
+		}
+		if (glutKeyIsDown(GLUT_KEY_LEFT)) // Rotating left
+		{
+			lookAtMatrix = Ry(-M_PI/200) * lookAtMatrix;
+		}
+		if (glutKeyIsDown(GLUT_KEY_RIGHT)) // Rotating right
+		{
+			lookAtMatrix = Ry(M_PI/200) * lookAtMatrix;
+		}
+		if (glutKeyIsDown('x')) // To be able to rotate around X axis
+		{
+			lookAtMatrix = Rx(-M_PI/200) * lookAtMatrix;
+		}
+		if (glutKeyIsDown('z')) // To be able to rotate around Z axis
+		{
+			lookAtMatrix = Rz(-M_PI/200) * lookAtMatrix;
+		}
+	} else {
+		
+		if (glutKeyIsDown('a')) // Moving left
+		{
+			car.Turn(M_PI / 60.0);
+			//lookAtMatrix = T(0.4, 0, 0) * lookAtMatrix;
+		}	
+		if (glutKeyIsDown('d')) // Moving right
+		{
+			car.Turn(-M_PI / 60.0);
+			//lookAtMatrix = T(-0.4, 0, 0) * lookAtMatrix;
+		}	
+
+		vec3 offset = vec3(40.0f, 25.0f, 0.0f);
+		vec3 cameraPosition = car.GetPosition() + offset;
+		vec3 up = vec3(0.0f, 1.0f, 0.0f);
+		lookAtMatrix = lookAt(cameraPosition, car.GetPosition(), up);
 	}
-	if (glutKeyIsDown('x')) // To be able to rotate around X axis
-	{
-		lookAtMatrix = Rx(-M_PI/200) * lookAtMatrix;
-	}
-	if (glutKeyIsDown('z')) // To be able to rotate around Z axis
-	{
-		lookAtMatrix = Rz(-M_PI/200) * lookAtMatrix;
-	}
-}
-
-/*
-Function that draws the windmill object in the program
-*/
-void drawWindmill(GLfloat t)
-{
-	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[1]);
-	/*
-	Balcony
-	*/
-	total = T(0.0, 0.0, 0.0);
-	vec3 col = vec3(1.0, 1.0,1.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(balcony, program, "in_Position", "in_Normal", NULL);
-
-	/*
-	Roof
-	*/
-	col = vec3(1.0, 1.0,1.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(roof, program, "in_Position", "in_Normal", NULL);
-
-	/*
-	Walls
-	*/
-	col = vec3(1.0, 1.0,1.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(walls, program, "in_Position", "in_Normal", NULL);
-
-	/*
-	Blades
-	*/
-	col = vec3(1.0, 1.0,1.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	trans = T(4.5, 9.2, 0.0);
-	rot = Rx(-t/500);
-	total = trans*rot;
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(blade, program, "in_Position", "in_Normal", NULL);
-
-	total = trans*rot*Rx(M_PI/2);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(blade, program, "in_Position", "in_Normal", NULL);
-
-	total = trans*rot*Rx(M_PI);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(blade, program, "in_Position", "in_Normal", NULL);
-
-	total = trans*rot*Rx(3*M_PI/2);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(blade, program, "in_Position", "in_Normal", NULL);
-}
-
-/*
-Function that draws the teapot
-*/
-void drawTeapot()
-{
-	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[2]);
-
-	total = T(20.0, 0.0, 20.0);
-	vec3 col = vec3(1.0, 1.0,1.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(teapot, program, "in_Position", "in_Normal", NULL);
 }
 
 /*
@@ -278,16 +254,32 @@ Function that draws the environment
 */
 void drawEnvironment()
 {
-	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[0]);
 	/*
 	Ground
 	*/
-	vec3 col = vec3(0.0, 0.0, 0.0);
+	vec3 col = vec3(1.0, 1.0, 0.0);
 	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
 	total = T(0.0, 0.0, 0.0);
 	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(ground, program, "in_Position", "in_Normal", NULL);
+	DrawModel(ground, program, "in_Position", "in_Normal", "inTexCoord");
+
 }
+
+/*
+Function that draws the car
+*/
+void drawCar()
+{
+	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[2]);
+
+	total = T(car.GetPosition().x, car.GetPosition().y, car.GetPosition().z) * Ry(car.GetRotation());
+	printf("\rcar fordx=%f", car.GetForwardDirection().x);
+	vec3 col = vec3(1.0, 0.0,0.0);
+	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
+	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+	DrawModel(car.GetModel(), program, "in_Position", "in_Normal", NULL);
+}
+
 
 /*
 Function that draws the background, a.k.a. the skybox
@@ -312,6 +304,7 @@ void drawSkyBox()
 
 void display(void)
 {
+	car.MoveForward(2.0f/60.0f);
 	printError("pre display");
 	GLfloat t = (GLfloat)glutGet(GLUT_ELAPSED_TIME);
 	// clear the screen
@@ -331,8 +324,7 @@ void display(void)
 	glUniformMatrix4fv(glGetUniformLocation(program, "projMatrix"), 1, GL_TRUE, projectionMatrix);
 	glUniformMatrix4fv(glGetUniformLocation(program, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);
 
-	drawWindmill(t);
-	drawTeapot();
+	drawCar();
 	drawEnvironment();
 
 	printError("display");
@@ -343,6 +335,15 @@ void display(void)
 
 int main(int argc, char *argv[])
 {
+	// Map map;
+	// map.LoadMapFromFile("map1.map");
+	// printf("map height: %d\nmap width: %d", map.GetHeight(), map.GetWidth());
+	// for (size_t i = 0; i < map.GetHeight() * map.GetWidth(); i++)
+	// {
+	// 	printf("%d ", map.GetGrid()[i]);
+	// }
+	
+
 	glutInitDisplayMode(GLUT_RGB | GLUT_DOUBLE | GLUT_DEPTH);
 	glutInit(&argc, argv);
 	glutInitContextVersion(3, 2);

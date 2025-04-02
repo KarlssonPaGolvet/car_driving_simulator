@@ -13,10 +13,11 @@ uniform bool isDirectional[4];
 uniform mat4 lookAtMatrix;
 
 in vec3 surfacePos;
+in vec3 pos;
 
 void main(void)
 {
-	vec3 totC = vec3(0.0, 0.0, 0.0);
+	/*vec3 totC = vec3(0.0, 0.0, 0.0);
 	vec3 light;
 
 	for (int i = 0; i < 4; i++)
@@ -42,5 +43,28 @@ void main(void)
 		totC += (lightSourcesColorArr[i] * (diff + spec) * 0.5);
 	}
 	
-	out_Color = vec4(totC, 1.0);
+	out_Color = vec4(totC, 1.0); */
+	
+	const vec3 light = vec3(0.58, 0.58, -2);
+
+	float shade;
+	shade = dot(normalize(transformedNormal), light);
+	shade = clamp(shade, 0, 1);
+	//out_Color = vec4(color, 1.0) * shade;
+	if (pos.y == 0.0)
+	{
+		if (int(pos.x) % 40 < 10 || int(pos.z) % 40 < 10)
+		{
+			out_Color = vec4(0.0, 0.0, 1.0, 1.0) * shade;
+		}
+		else 
+		{
+			out_Color = vec4(1.0, 1.0, 0.0, 1.0) * shade;
+		}
+	}
+	else 
+	{
+		out_Color = vec4(color, 1.0) * shade;
+	}
+
 }
