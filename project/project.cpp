@@ -7,6 +7,8 @@
 #include "GL_utilities.h"
 #include "MicroGlut.h"
 #include <math.h>
+#include <chrono>
+#include <format>
 #define MAIN
 #include "LittleOBJLoader.h"
 #include "LoadTGA.h"
@@ -33,14 +35,22 @@
 #define kGroundSize 120.0f
 
 
-const int mapWidth = 120;
-const int mapHeight = 120;
+const int mapWidth = 20;
+const int mapHeight = 20;
 GLuint mapTexID1;
 GLuint mapTexID2;
 GLuint mapTexID3;
+GLuint mapTexID4;
+GLuint mapTexID5;
+GLuint mapTexID6;
+GLuint mapTexID7;
 unsigned char mapData1[mapWidth * mapHeight * 3]; // RGB
 unsigned char mapData2[mapWidth * mapHeight * 3]; // RGB
 unsigned char mapData3[mapWidth * mapHeight * 3]; // RGB
+unsigned char mapData4[mapWidth * mapHeight * 3]; // RGB
+unsigned char mapData5[mapWidth * mapHeight * 3]; // RGB
+unsigned char mapData6[mapWidth * mapHeight * 3]; // RGB
+unsigned char mapData7[mapWidth * mapHeight * 3]; // RGB
 
 // Ground
 vec3 vertices[] =
@@ -54,10 +64,10 @@ vec3 vertices[] =
 //Tile
 vec3 vertices2[] =
 {
- 	vec3(-1.0f,0.0f,-1.0f),
- 	vec3(-1.0f,0.0f,1.0f),
- 	vec3(1.0f,-0.0f,-1.0f),
- 	vec3(1.0f,-0.0f,1.0f)
+ 	vec3(-6.0f,0.0f,-6.0f),
+ 	vec3(-6.0f,0.0f,6.0f),
+ 	vec3(6.0f,-0.0f,-6.0f),
+ 	vec3(6.0f,-0.0f,6.0f)
 };
 
 vec3 vertex_normals[] =
@@ -76,6 +86,14 @@ vec2 tex_coords[] =
   	vec2(0.0f,20.0f),
   	vec2(20.0f,0.0f), 
   	vec2(20.0f,20.0f)
+};
+
+vec2 tex_coords1[] =
+{
+  	vec2(0.0f,0.0f),
+  	vec2(0.0f,1.0f),
+  	vec2(1.0f,0.0f), 
+  	vec2(1.0f,1.0f)
 };
 GLuint indices[] =
 {
@@ -134,24 +152,32 @@ GLuint skyTex;
 void assignRoadTypes() {
     for (int x = 0; x < mapWidth; ++x) {
         for (int y = 0; y < mapHeight; ++y) {
-            if (x == 60 && y >= 50 && y <= 70) {
-                tileTypes[y][x] = 1; // Straight road
-            } else if (x == 70 && y >= 50 && y <= 70) {
-                tileTypes[y][x] = 2; // Turn road
+            if (x == 6 && y >= 5 && y <= 7) {
+                tileTypes[y][x] = 1; // West-East
+            } else if (x == 7 && y >= 5 && y <= 7) {
+                tileTypes[y][x] = 2; // Crossing
+            } else if (x == 8 && y >= 5 && y <= 7) {
+                tileTypes[y][x] = 3; // North-East
+            } else if (x == 9 && y >= 5 && y <= 7) {
+                tileTypes[y][x] = 4; // South-East
+            } else if (x == 10 && y >= 5 && y <= 7) {
+                tileTypes[y][x] = 5; // North-West
+            } else if (x == 11 && y >= 5 && y <= 7) {
+                tileTypes[y][x] = 6; // South-West
             } else {
-                tileTypes[y][x] = 0; // Grass
+                tileTypes[y][x] = 0; // South-North
             }
         }
     }
 }
 
-void drawRoad1() {
-	for (int x = 10; x <= 110; ++x) {
-		for (int y = 50; y <= 70; ++y) {
+void createRoad1() {
+	for (int x = 0; x <= 19; ++x) {
+		for (int y = 7; y <= 12; ++y) {
 			int index = (y * mapWidth + x) * 3;
-			mapData1[index + 0] = 0; // R
-			mapData1[index + 1] = 255; // G
-			mapData1[index + 2] = 255; // B
+			mapData1[index + 0] = 128; // R
+			mapData1[index + 1] = 128; // G
+			mapData1[index + 2] = 128; // B
 		}
 	}
 	// Create and upload map texture
@@ -162,13 +188,13 @@ void drawRoad1() {
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
 
-void drawRoad2() {
-	for (int x = 10; x <= 110; ++x) {
-		for (int y = 50; y <= 70; ++y) {
+void createRoad2() {
+	for (int x = 7; x <= 12; ++x) {
+		for (int y = 0; y <= 19; ++y) {
 			int index = (y * mapWidth + x) * 3;
-			mapData2[index + 0] = 50; // R
-			mapData2[index + 1] = 50; // G
-			mapData2[index + 2] = 50; // B
+			mapData2[index + 0] = 128; // R
+			mapData2[index + 1] = 128; // G
+			mapData2[index + 2] = 128; // B
 		}
 	}
 	// Create and upload map texture
@@ -179,13 +205,21 @@ void drawRoad2() {
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
 
-void drawRoad3() {
-	for (int x = 10; x <= 110; ++x) {
-		for (int y = 50; y <= 70; ++y) {
+void createRoad3() {
+	for (int x = 7; x <= 12; ++x) {
+		for (int y = 0; y <= 19; ++y) {
 			int index = (y * mapWidth + x) * 3;
-			mapData3[index + 0] = 0; // R
-			mapData3[index + 1] = 0; // G
-			mapData3[index + 2] = 0; // B
+			mapData3[index + 0] = 128; // R
+			mapData3[index + 1] = 128; // G
+			mapData3[index + 2] = 128; // B
+		}
+	}
+	for (int x = 0; x <= 19; ++x) {
+		for (int y = 7; y <= 12; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData3[index + 0] = 128; // R
+			mapData3[index + 1] = 128; // G
+			mapData3[index + 2] = 128; // B
 		}
 	}
 	// Create and upload map texture
@@ -196,45 +230,156 @@ void drawRoad3() {
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
 
+void createRoad4() {
+	for (int x = 7; x <= 12; ++x) {
+		for (int y = 0; y <= 12; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData4[index + 0] = 128; // R
+			mapData4[index + 1] = 128; // G
+			mapData4[index + 2] = 128; // B
+		}
+	}
+	for (int x = 0; x <= 12; ++x) {
+		for (int y = 7; y <= 12; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData4[index + 0] = 128; // R
+			mapData4[index + 1] = 128; // G
+			mapData4[index + 2] = 128; // B
+		}
+	}
+	// Create and upload map texture
+	glGenTextures(1, &mapTexID4);
+	glBindTexture(GL_TEXTURE_2D, mapTexID4);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, mapWidth, mapHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, mapData4);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+
+void createRoad5() {
+	for (int x = 7; x <= 12; ++x) {
+		for (int y = 0; y <= 12; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData5[index + 0] = 128; // R
+			mapData5[index + 1] = 128; // G
+			mapData5[index + 2] = 128; // B
+		}
+	}
+	for (int x = 7; x <= 19; ++x) {
+		for (int y = 7; y <= 12; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData5[index + 0] = 128; // R
+			mapData5[index + 1] = 128; // G
+			mapData5[index + 2] = 128; // B
+		}
+	}
+	// Create and upload map texture
+	glGenTextures(1, &mapTexID5);
+	glBindTexture(GL_TEXTURE_2D, mapTexID5);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, mapWidth, mapHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, mapData5);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+
+void createRoad6() {
+	for (int x = 7; x <= 12; ++x) {
+		for (int y = 7; y <= 19; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData6[index + 0] = 128; // R
+			mapData6[index + 1] = 128; // G
+			mapData6[index + 2] = 128; // B
+		}
+	}
+	for (int x = 0; x <= 12; ++x) {
+		for (int y = 7; y <= 12; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData6[index + 0] = 128; // R
+			mapData6[index + 1] = 128; // G
+			mapData6[index + 2] = 128; // B
+		}
+	}
+	// Create and upload map texture
+	glGenTextures(1, &mapTexID6);
+	glBindTexture(GL_TEXTURE_2D, mapTexID6);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, mapWidth, mapHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, mapData6);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+
+void createRoad7() {
+	for (int x = 7; x <= 12; ++x) {
+		for (int y = 7; y <= 19; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData7[index + 0] = 128; // R
+			mapData7[index + 1] = 128; // G
+			mapData7[index + 2] = 128; // B
+		}
+	}
+	for (int x = 7; x <= 19; ++x) {
+		for (int y = 7; y <= 12; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData7[index + 0] = 128; // R
+			mapData7[index + 1] = 128; // G
+			mapData7[index + 2] = 128; // B
+		}
+	}
+	// Create and upload map texture
+	glGenTextures(1, &mapTexID7);
+	glBindTexture(GL_TEXTURE_2D, mapTexID7);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, mapWidth, mapHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, mapData7);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+
 /*
 Function that draws the environment
 */
 void initEnvironment()
 {
-	for (int x = 0; x < kGroundSize; ++x) {
-        for (int y = 0; y < kGroundSize; ++y) {
-			printf("%d\n", tileTypes[y][x]);
+	for (int x = 0; x < 20; ++x) {
+        for (int y = 0; y < 20; ++y) {
+			//printf("%d\n", tileTypes[y][x]);
+			if (tileTypes[y][x] != 0) {
+				//printf("%d\n", x);
+				//printf("%d\n", y);
+				//printf("%d\n\n", tileTypes[y][x]);
+			}
             // Select the texture based on tile type
             //GLuint currentTexture = mapTexID1;  // Default to grass (mapTexID1)
             if (tileTypes[y][x] == 1) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID2); // Road texture 1 (straight road)
             } else if (tileTypes[y][x] == 2) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID3);// Road texture 2 (turn road)
+            } else if (tileTypes[y][x] == 3) {
+                glBindTexture(GL_TEXTURE_2D, mapTexID4);// Road texture 2 (turn road)
+            } else if (tileTypes[y][x] == 4) {
+                glBindTexture(GL_TEXTURE_2D, mapTexID5);// Road texture 2 (turn road)
+            } else if (tileTypes[y][x] == 5) {
+                glBindTexture(GL_TEXTURE_2D, mapTexID6);// Road texture 2 (turn road)
+            } else if (tileTypes[y][x] == 6) {
+                glBindTexture(GL_TEXTURE_2D, mapTexID7);// Road texture 2 (turn road)
             } else {
 				glBindTexture(GL_TEXTURE_2D, mapTexID1);
 			}
             
             // Bind the correct texture
-            //glBindTexture(GL_TEXTURE_2D, currentTexture);
 
             // Set the model matrix for the current tile
-            total = T(x * 1.0f, 0.0f, y * 1.0f); // Tile position (adjust the scale as necessary)
+			total = T(x * 12.0f, 0.0f, y * 12.0f); // Tile position (adjust the scale as necessary)
             glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
 
             // Draw the current tile
             DrawModel(tile, program, "in_Position", "in_Normal", "inTexCoord");
         }
     }
-	
-
 }
 
-stbfont *debugFont;
+stbfont *debugFont, *timerFont;
 
 void init(void)
 {
 	my_stbtt_init();
 	debugFont = my_stbtt_initfont("../common/my-stbtt/pdfonts/qumpellkano12.ttf", 50.0);
+	timerFont = my_stbtt_initfont("../common/my-stbtt/pdfonts/halt.ttf", 50.0);
 	my_stbtt_set_color(1, 0, 0);
 	
 	
@@ -254,7 +399,7 @@ void init(void)
 
 	// Environment
 	ground = LoadDataToModel(vertices, vertex_normals, tex_coords, &groundColor, indices, 4, 6);
-	tile = LoadDataToModel(vertices2, vertex_normals, tex_coords, &groundColor, indices, 4, 6);
+	tile = LoadDataToModel(vertices2, vertex_normals, tex_coords1, &groundColor, indices, 4, 6);
 
 	// Skybox
 	//skybox = LoadModel("skybox-alt/skybox-full-tweaked.obj");
@@ -303,18 +448,44 @@ void init(void)
 		mapData3[i * 3 + 1] = 200; // G
 		mapData3[i * 3 + 2] = 0;   // B
 	}
+	for (int i = 0; i < mapWidth * mapHeight; ++i) {
+		mapData4[i * 3 + 0] = 0;   // R
+		mapData4[i * 3 + 1] = 200; // G
+		mapData4[i * 3 + 2] = 0;   // B
+	}
+	for (int i = 0; i < mapWidth * mapHeight; ++i) {
+		mapData5[i * 3 + 0] = 0;   // R
+		mapData5[i * 3 + 1] = 200; // G
+		mapData5[i * 3 + 2] = 0;   // B
+	}
+	for (int i = 0; i < mapWidth * mapHeight; ++i) {
+		mapData6[i * 3 + 0] = 0;   // R
+		mapData6[i * 3 + 1] = 200; // G
+		mapData6[i * 3 + 2] = 0;   // B
+	}
+	for (int i = 0; i < mapWidth * mapHeight; ++i) {
+		mapData7[i * 3 + 0] = 0;   // R
+		mapData7[i * 3 + 1] = 200; // G
+		mapData7[i * 3 + 2] = 0;   // B
+	}
 
 	assignRoadTypes();
-	drawRoad1();
-	drawRoad2();
-	drawRoad3();
+	createRoad1();
+	createRoad2();
+	createRoad3();
+	createRoad4();
+	createRoad5();
+	createRoad6();
+	createRoad7();
 
 	printError("init arrays");
 }
 
 bool debugMode{false};
+std::chrono::time_point start_time = std::chrono::high_resolution_clock::now();
+std::chrono::milliseconds inGameTimeSinceStart_ms = static_cast<std::chrono::milliseconds>(0);
 
-void toggleFreeCam(){
+void toggleDebugMode(){
 	debugMode = !debugMode;
 }
 
@@ -327,7 +498,7 @@ void checkKeys()
 	if (glutKeyIsDown('.')){
 		if (!debugWasPressedLastFrame)
 		{
-			toggleFreeCam();
+			toggleDebugMode();
 		}
 		debugWasPressedLastFrame = true;
 	}
@@ -451,14 +622,51 @@ void drawSkyBox()
 /*
 Function that is run once every frame
 */
-void gameUpdate(){
+void gameUpdate(std::chrono::milliseconds deltaTime){
+	inGameTimeSinceStart_ms += deltaTime;
 	car.MoveForward(20.0f/60.0f);
 }
 
+std::string formatTime(int64_t milliseconds){
+	const int milli = milliseconds % 1000;
+	const int sec = (milliseconds / 1000) % 60;
+	const int minutes = (milliseconds / 1000 / 60) % 60;
+	const int hours = milliseconds / 1000 / 60 / 60;
+	
+	// Would require c++20
+	//std::format("{:02d}:{:02d}:{:02d}:{:03d}", hours, minutes, sec, milli);
+
+	std::string res; 
+	if (hours < 10)
+		res += '0';
+	res += std::to_string(hours) + ':';
+	if (minutes < 10)
+		res += '0';
+	res += std::to_string(minutes) + ':';
+	if (sec < 10)
+		res += '0';
+	res += std::to_string(sec) + ':';
+	if (milli < 100)
+		res += '0';
+	if (milli < 10)
+		res += '0';
+	res += std::to_string(milli);
+	return res;
+}
+
+void drawTimer(){
+	my_stbtt_set_color(1, 0, 1);
+	my_stbtt_print(200, 50, formatTime(inGameTimeSinceStart_ms.count()).c_str(), timerFont);
+}
+
+std::chrono::time_point lastFrameStart = std::chrono::high_resolution_clock::now();
+
 void display(void)
 {
+	const std::chrono::milliseconds timeSinceStartOfLastFrame = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - lastFrameStart);
+	lastFrameStart = std::chrono::high_resolution_clock::now();
 	if (!debugMode){
-		gameUpdate();
+		gameUpdate(timeSinceStartOfLastFrame);
 	} 
 	
 	printError("pre display");
@@ -485,6 +693,7 @@ void display(void)
 
 	initEnvironment();
 	drawCar();
+	drawTimer();
 
 	printError("display");
 

@@ -5,8 +5,12 @@ enum NodeType{
     ROAD_CROSS = 0,
     ROAD_EAST_WEST = 1,
     ROAD_NORTH_SOUTH = 2,
-    BUILDING_1 = 3,
-    BUILDING_2 = 4,
+    ROAD_NORTH_EAST = 3,
+    ROAD_NORTH_WEST = 4,
+    ROAD_SOUTH_EAST = 5,
+    ROAD_SOUTH_WEST = 6,
+    BUILDING_1 = 7,
+    BUILDING_2 = 8,
 };
 
 class Map{
