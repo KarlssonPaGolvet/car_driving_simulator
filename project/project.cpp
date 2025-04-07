@@ -13,6 +13,7 @@
 #include "VectorUtils4.h"
 #include "Car.h"
 #include "Map.h"
+#include "my-stbtt/my-stbtt-lib.h"
 
 // uses framework OpenGL
 // uses framework Cocoa
@@ -31,6 +32,16 @@
 
 #define kGroundSize 120.0f
 
+
+const int mapWidth = 120;
+const int mapHeight = 120;
+GLuint mapTexID1;
+GLuint mapTexID2;
+GLuint mapTexID3;
+unsigned char mapData1[mapWidth * mapHeight * 3]; // RGB
+unsigned char mapData2[mapWidth * mapHeight * 3]; // RGB
+unsigned char mapData3[mapWidth * mapHeight * 3]; // RGB
+
 // Ground
 vec3 vertices[] =
 {
@@ -40,6 +51,15 @@ vec3 vertices[] =
  	vec3(kGroundSize,-0.0f,kGroundSize)
 };
 
+//Tile
+vec3 vertices2[] =
+{
+ 	vec3(-1.0f,0.0f,-1.0f),
+ 	vec3(-1.0f,0.0f,1.0f),
+ 	vec3(1.0f,-0.0f,-1.0f),
+ 	vec3(1.0f,-0.0f,1.0f)
+};
+
 vec3 vertex_normals[] =
 {
   	vec3(0.0f,1.0f,0.0f),
@@ -47,6 +67,8 @@ vec3 vertex_normals[] =
   	vec3(0.0f,1.0f,0.0f),
   	vec3(0.0f,1.0f,0.0f)
 };
+
+int tileTypes[120][120]; // 0 = grass, 1 = road_straight, 2 = road_turn, etc.
 
 vec2 tex_coords[] =
 {
@@ -94,11 +116,11 @@ mat4 lookAtMatrix = lookAt(24.0f, 10.0f, 0.0f,
 						   0.0f, 1.0f, 0.0f);
 
 // Globals
-Model *blade, *balcony, *roof, *walls; // Windmill
+Model *blade, *balcony, *roof, *walls, *environment; // Windmill
 Car car;
 Map map;
 //Model *car;
-Model *ground, *skybox;
+Model *ground, *tile, *skybox;
 mat4 rot, rot2, trans, total;
 mat4 skyMatrix;
 
@@ -108,12 +130,116 @@ GLuint skyProgram;
 GLuint myTex;
 GLuint skyTex;
 
-// Vertex array object
-unsigned int vertexArrayObjID;
+
+void assignRoadTypes() {
+    for (int x = 0; x < mapWidth; ++x) {
+        for (int y = 0; y < mapHeight; ++y) {
+            if (x == 60 && y >= 50 && y <= 70) {
+                tileTypes[y][x] = 1; // Straight road
+            } else if (x == 70 && y >= 50 && y <= 70) {
+                tileTypes[y][x] = 2; // Turn road
+            } else {
+                tileTypes[y][x] = 0; // Grass
+            }
+        }
+    }
+}
+
+void drawRoad1() {
+	for (int x = 10; x <= 110; ++x) {
+		for (int y = 50; y <= 70; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData1[index + 0] = 0; // R
+			mapData1[index + 1] = 255; // G
+			mapData1[index + 2] = 255; // B
+		}
+	}
+	// Create and upload map texture
+	glGenTextures(1, &mapTexID1);
+	glBindTexture(GL_TEXTURE_2D, mapTexID1);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, mapWidth, mapHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, mapData1);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+
+void drawRoad2() {
+	for (int x = 10; x <= 110; ++x) {
+		for (int y = 50; y <= 70; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData2[index + 0] = 50; // R
+			mapData2[index + 1] = 50; // G
+			mapData2[index + 2] = 50; // B
+		}
+	}
+	// Create and upload map texture
+	glGenTextures(1, &mapTexID2);
+	glBindTexture(GL_TEXTURE_2D, mapTexID2);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, mapWidth, mapHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, mapData2);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+
+void drawRoad3() {
+	for (int x = 10; x <= 110; ++x) {
+		for (int y = 50; y <= 70; ++y) {
+			int index = (y * mapWidth + x) * 3;
+			mapData3[index + 0] = 0; // R
+			mapData3[index + 1] = 0; // G
+			mapData3[index + 2] = 0; // B
+		}
+	}
+	// Create and upload map texture
+	glGenTextures(1, &mapTexID3);
+	glBindTexture(GL_TEXTURE_2D, mapTexID3);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, mapWidth, mapHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, mapData3);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+
+/*
+Function that draws the environment
+*/
+void initEnvironment()
+{
+	for (int x = 0; x < kGroundSize; ++x) {
+        for (int y = 0; y < kGroundSize; ++y) {
+			printf("%d\n", tileTypes[y][x]);
+            // Select the texture based on tile type
+            //GLuint currentTexture = mapTexID1;  // Default to grass (mapTexID1)
+            if (tileTypes[y][x] == 1) {
+                glBindTexture(GL_TEXTURE_2D, mapTexID2); // Road texture 1 (straight road)
+            } else if (tileTypes[y][x] == 2) {
+                glBindTexture(GL_TEXTURE_2D, mapTexID3);// Road texture 2 (turn road)
+            } else {
+				glBindTexture(GL_TEXTURE_2D, mapTexID1);
+			}
+            
+            // Bind the correct texture
+            //glBindTexture(GL_TEXTURE_2D, currentTexture);
+
+            // Set the model matrix for the current tile
+            total = T(x * 1.0f, 0.0f, y * 1.0f); // Tile position (adjust the scale as necessary)
+            glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+
+            // Draw the current tile
+            DrawModel(tile, program, "in_Position", "in_Normal", "inTexCoord");
+        }
+    }
+	
+
+}
+
+stbfont *debugFont;
 
 void init(void)
 {
-	glutRepeatingTimer(10);
+	my_stbtt_init();
+	debugFont = my_stbtt_initfont("../common/my-stbtt/pdfonts/qumpellkano12.ttf", 50.0);
+	my_stbtt_set_color(1, 0, 0);
+	
+	
+	glutRepeatingTimer(2);
+
 
 	map.LoadMapFromFile("map1.map");
 
@@ -128,14 +254,15 @@ void init(void)
 
 	// Environment
 	ground = LoadDataToModel(vertices, vertex_normals, tex_coords, &groundColor, indices, 4, 6);
+	tile = LoadDataToModel(vertices2, vertex_normals, tex_coords, &groundColor, indices, 4, 6);
 
 	// Skybox
 	//skybox = LoadModel("skybox-alt/skybox-full-tweaked.obj");
 	skybox = LoadModel("skybox/skyboxfull.obj");
 	
 	// Textures
-	LoadTGATextureSimple("grass.tga", &myTex); // Not used at the moment
-	//LoadTGATextureSimple("skybox-alt/cloud-landscape.tga", &skyTex);
+	// LoadTGATextureSimple("grass.tga", &myTex); // Not used at the moment
+	// LoadTGATextureSimple("skybox-alt/cloud-landscape.tga", &skyTex);
 	LoadTGATextureSimple("skybox/SkyBoxFull.tga", &skyTex);
 
 	dumpInfo();
@@ -145,14 +272,14 @@ void init(void)
 	printError("GL inits");
 
 	// Load and compile standard shaders
-	program = loadShaders("lab3-4.vert", "lab3-4.frag");
+	program = loadShaders("project.vert", "project.frag");
 	printError("init shader");
 	
 	glUniformMatrix4fv(glGetUniformLocation(program, "projectionMatrix"), 1, GL_TRUE, projectionMatrix);
 	glUniform1i(glGetUniformLocation(program, "texUnit"), 0); // Texture unit 0
 
 	// Load and compile skybox shaders
-	skyProgram = loadShaders("lab3-4-sky.vert", "lab3-4-sky.frag");
+	skyProgram = loadShaders("project-sky.vert", "project-sky.frag");
   	printError("init shader");
 
 	glUniformMatrix4fv(glGetUniformLocation(skyProgram, "projectionMatrix"), 1, GL_TRUE, projectionMatrix);
@@ -160,13 +287,35 @@ void init(void)
 	
 	glActiveTexture(GL_TEXTURE0);
 
+	// Initialize all pixels to grass green
+	for (int i = 0; i < mapWidth * mapHeight; ++i) {
+		mapData1[i * 3 + 0] = 0;   // R
+		mapData1[i * 3 + 1] = 200; // G
+		mapData1[i * 3 + 2] = 0;   // B
+	}
+	for (int i = 0; i < mapWidth * mapHeight; ++i) {
+		mapData2[i * 3 + 0] = 0;   // R
+		mapData2[i * 3 + 1] = 200; // G
+		mapData2[i * 3 + 2] = 0;   // B
+	}
+	for (int i = 0; i < mapWidth * mapHeight; ++i) {
+		mapData3[i * 3 + 0] = 0;   // R
+		mapData3[i * 3 + 1] = 200; // G
+		mapData3[i * 3 + 2] = 0;   // B
+	}
+
+	assignRoadTypes();
+	drawRoad1();
+	drawRoad2();
+	drawRoad3();
+
 	printError("init arrays");
 }
 
-bool freeCam{false};
+bool debugMode{false};
 
 void toggleFreeCam(){
-	freeCam = !freeCam;
+	debugMode = !debugMode;
 }
 
 bool debugWasPressedLastFrame{false};
@@ -187,7 +336,7 @@ void checkKeys()
 		debugWasPressedLastFrame = false;
 	}
 
-	if(freeCam){
+	if(debugMode){
 
 		if (glutKeyIsDown('w')) // Moving forwards
 		{
@@ -250,22 +399,6 @@ void checkKeys()
 }
 
 /*
-Function that draws the environment
-*/
-void drawEnvironment()
-{
-	/*
-	Ground
-	*/
-	vec3 col = vec3(1.0, 1.0, 0.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	total = T(0.0, 0.0, 0.0);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(ground, program, "in_Position", "in_Normal", "inTexCoord");
-
-}
-
-/*
 Function that draws the car
 */
 void drawCar()
@@ -273,13 +406,26 @@ void drawCar()
 	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[2]);
 
 	total = T(car.GetPosition().x, car.GetPosition().y, car.GetPosition().z) * Ry(car.GetRotation());
-	printf("\rcar fordx=%f", car.GetForwardDirection().x);
+	printf("\rcar x=%f", car.GetPosition().x);
 	vec3 col = vec3(1.0, 0.0,0.0);
 	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
 	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
 	DrawModel(car.GetModel(), program, "in_Position", "in_Normal", NULL);
 }
 
+void drawEnvironment()
+{
+	
+	/*
+	Ground
+	*/
+	//vec3 col = vec3(1.0, 1.0, 0.0);
+	//glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
+	glBindTexture(GL_TEXTURE_2D, mapTexID1);
+	total = T(0.0, 0.0, 0.0);
+	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+	DrawModel(ground, program, "in_Position", "in_Normal", "inTexCoord");
+}
 
 /*
 Function that draws the background, a.k.a. the skybox
@@ -302,15 +448,28 @@ void drawSkyBox()
 	glEnable(GL_DEPTH_TEST);
 }
 
+/*
+Function that is run once every frame
+*/
+void gameUpdate(){
+	car.MoveForward(20.0f/60.0f);
+}
+
 void display(void)
 {
-	car.MoveForward(2.0f/60.0f);
+	if (!debugMode){
+		gameUpdate();
+	} 
+	
 	printError("pre display");
 	GLfloat t = (GLfloat)glutGet(GLUT_ELAPSED_TIME);
 	// clear the screen
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	checkKeys();
+
+	//glBindTexture(GL_TEXTURE_2D, mapTexID1);
+	//glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, mapWidth, mapHeight, GL_RGB, GL_UNSIGNED_BYTE, mapData);
 
 	glUseProgram(skyProgram);
 	drawSkyBox();
@@ -324,11 +483,16 @@ void display(void)
 	glUniformMatrix4fv(glGetUniformLocation(program, "projMatrix"), 1, GL_TRUE, projectionMatrix);
 	glUniformMatrix4fv(glGetUniformLocation(program, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);
 
+	initEnvironment();
 	drawCar();
-	drawEnvironment();
 
 	printError("display");
-	
+
+	if (debugMode) {
+		my_stbtt_set_color(1, 0, 0);
+		my_stbtt_print(10, 200, "DEBUG", debugFont);
+	}
+
 	glutSwapBuffers();
 }
 
@@ -348,7 +512,7 @@ int main(int argc, char *argv[])
 	glutInit(&argc, argv);
 	glutInitContextVersion(3, 2);
 	glutInitWindowSize(600, 600);
-	glutCreateWindow ("Lab 3");
+	glutCreateWindow ("Project");
 	glutDisplayFunc(display); 
 	init ();
 	glutMainLoop();

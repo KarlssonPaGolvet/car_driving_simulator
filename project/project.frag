@@ -1,6 +1,7 @@
 #version 150
 
 out vec4 out_Color;
+out vec4 FragColor;
 in vec3 transformedNormal;
 in vec2 texCoord;
 uniform sampler2D texUnit;
@@ -43,8 +44,8 @@ void main(void)
 		totC += (lightSourcesColorArr[i] * (diff + spec) * 0.5);
 	}
 	
-	out_Color = vec4(totC, 1.0); */
-	
+	//out_Color = vec4(totC, 1.0); */
+	//FragColor = texture(texUnit, texCoord);
 	const vec3 light = vec3(0.58, 0.58, -2);
 
 	float shade;
@@ -53,18 +54,28 @@ void main(void)
 	//out_Color = vec4(color, 1.0) * shade;
 	if (pos.y == 0.0)
 	{
-		if (int(pos.x) % 40 < 10 || int(pos.z) % 40 < 10)
-		{
-			out_Color = vec4(0.0, 0.0, 1.0, 1.0) * shade;
-		}
-		else 
-		{
-			out_Color = vec4(1.0, 1.0, 0.0, 1.0) * shade;
-		}
+		FragColor = texture(texUnit, texCoord) * shade;
+		//if (pos.x < 100 && pos.z < 100) {
+		//	vec3 xcolor = vec3(1.0, 1.0, 0.0);
+		//	FragColor = vec4(xcolor, 1.0) * shade;
+		//} else {
+		//	vec3 xcolor = vec3(0.0, 0.0, 1.0);
+		//	FragColor = vec4(xcolor, 1.0) * shade;
+		//}
+			
+		
+		//if (int(pos.x) % 40 < 10 || int(pos.z) % 40 < 10)
+		//{
+		//	out_Color = vec4(0.0, 0.0, 1.0, 1.0) * shade;
+		//}
+		//else 
+		//{
+		//	out_Color = vec4(1.0, 1.0, 0.0, 1.0) * shade;
+		//}
 	}
 	else 
 	{
-		out_Color = vec4(color, 1.0) * shade;
+		FragColor = vec4(color, 1.0) * shade;
 	}
 
 }

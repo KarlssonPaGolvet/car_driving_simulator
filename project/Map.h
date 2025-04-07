@@ -43,6 +43,10 @@ public:
         return gridWidth;
     }
 
+    NodeType GetNode(unsigned int x, unsigned int y){
+        return grid[x + y * gridWidth];
+    }
+
     void LoadMapFromFile(char* filePath){
         std::ifstream file;
         file.open(filePath);
