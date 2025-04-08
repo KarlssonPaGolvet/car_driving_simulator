@@ -43,7 +43,7 @@ GLuint mapTexID3;
 GLuint mapTexID4;
 GLuint mapTexID5;
 GLuint mapTexID6;
-GLuint mapTexID7;
+GLuint mapTexID7, mapTexID8;
 unsigned char mapData1[mapWidth * mapHeight * 3]; // RGB
 unsigned char mapData2[mapWidth * mapHeight * 3]; // RGB
 unsigned char mapData3[mapWidth * mapHeight * 3]; // RGB
@@ -51,6 +51,7 @@ unsigned char mapData4[mapWidth * mapHeight * 3]; // RGB
 unsigned char mapData5[mapWidth * mapHeight * 3]; // RGB
 unsigned char mapData6[mapWidth * mapHeight * 3]; // RGB
 unsigned char mapData7[mapWidth * mapHeight * 3]; // RGB
+unsigned char mapData8[mapWidth * mapHeight * 3]; // RGB
 
 // Ground
 vec3 vertices[] =
@@ -152,28 +153,29 @@ GLuint skyTex;
 void assignRoadTypes() {
     for (int x = 0; x < mapWidth; ++x) {
         for (int y = 0; y < mapHeight; ++y) {
-            if (x == 6 && y >= 5 && y <= 7) {
-                tileTypes[y][x] = 1; // West-East
-            } else if (x == 7 && y >= 5 && y <= 7) {
-                tileTypes[y][x] = 2; // Crossing
-            } else if (x == 8 && y >= 5 && y <= 7) {
-                tileTypes[y][x] = 3; // North-East
-            } else if (x == 9 && y >= 5 && y <= 7) {
-                tileTypes[y][x] = 4; // South-East
-            } else if (x == 10 && y >= 5 && y <= 7) {
-                tileTypes[y][x] = 5; // North-West
-            } else if (x == 11 && y >= 5 && y <= 7) {
-                tileTypes[y][x] = 6; // South-West
-            } else {
-                tileTypes[y][x] = 0; // South-North
-            }
+            // if (x == 6 && y >= 5 && y <= 7) {
+            //     tileTypes[y][x] = ROAD_EAST_WEST; // West-East
+            // } else if (x == 7 && y >= 5 && y <= 7) {
+            //     tileTypes[y][x] = ROAD_CROSS; // Crossing
+            // } else if (x == 8 && y >= 5 && y <= 7) {
+            //     tileTypes[y][x] = ROAD_NORTH_EAST; // North-East
+            // } else if (x == 9 && y >= 5 && y <= 7) {
+            //     tileTypes[y][x] = ROAD_SOUTH_EAST; // South-East
+            // } else if (x == 10 && y >= 5 && y <= 7) {
+            //     tileTypes[y][x] = ROAD_NORTH_WEST; // North-West
+            // } else if (x == 11 && y >= 5 && y <= 7) {
+            //     tileTypes[y][x] = ROAD_SOUTH_WEST; // South-West
+            // } else {
+            //     tileTypes[y][x] = ROAD_NORTH_SOUTH; // South-North
+            // }
+			tileTypes[y][x] = map.GetNode(x, y);
         }
     }
 }
 
 void createRoad1() {
 	for (int x = 0; x <= 19; ++x) {
-		for (int y = 7; y <= 12; ++y) {
+		for (int y = 4; y <= 15; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData1[index + 0] = 128; // R
 			mapData1[index + 1] = 128; // G
@@ -189,7 +191,7 @@ void createRoad1() {
 }
 
 void createRoad2() {
-	for (int x = 7; x <= 12; ++x) {
+	for (int x = 4; x <= 15; ++x) {
 		for (int y = 0; y <= 19; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData2[index + 0] = 128; // R
@@ -206,7 +208,7 @@ void createRoad2() {
 }
 
 void createRoad3() {
-	for (int x = 7; x <= 12; ++x) {
+	for (int x = 4; x <= 15; ++x) {
 		for (int y = 0; y <= 19; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData3[index + 0] = 128; // R
@@ -215,7 +217,7 @@ void createRoad3() {
 		}
 	}
 	for (int x = 0; x <= 19; ++x) {
-		for (int y = 7; y <= 12; ++y) {
+		for (int y = 4; y <= 15; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData3[index + 0] = 128; // R
 			mapData3[index + 1] = 128; // G
@@ -231,16 +233,16 @@ void createRoad3() {
 }
 
 void createRoad4() {
-	for (int x = 7; x <= 12; ++x) {
-		for (int y = 0; y <= 12; ++y) {
+	for (int x = 4; x <= 15; ++x) {
+		for (int y = 0; y <= 15; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData4[index + 0] = 128; // R
 			mapData4[index + 1] = 128; // G
 			mapData4[index + 2] = 128; // B
 		}
 	}
-	for (int x = 0; x <= 12; ++x) {
-		for (int y = 7; y <= 12; ++y) {
+	for (int x = 0; x <= 15; ++x) {
+		for (int y = 4; y <= 15; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData4[index + 0] = 128; // R
 			mapData4[index + 1] = 128; // G
@@ -256,16 +258,16 @@ void createRoad4() {
 }
 
 void createRoad5() {
-	for (int x = 7; x <= 12; ++x) {
-		for (int y = 0; y <= 12; ++y) {
+	for (int x = 4; x <= 15; ++x) {
+		for (int y = 0; y <= 15; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData5[index + 0] = 128; // R
 			mapData5[index + 1] = 128; // G
 			mapData5[index + 2] = 128; // B
 		}
 	}
-	for (int x = 7; x <= 19; ++x) {
-		for (int y = 7; y <= 12; ++y) {
+	for (int x = 4; x <= 19; ++x) {
+		for (int y = 4; y <= 15; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData5[index + 0] = 128; // R
 			mapData5[index + 1] = 128; // G
@@ -281,16 +283,16 @@ void createRoad5() {
 }
 
 void createRoad6() {
-	for (int x = 7; x <= 12; ++x) {
-		for (int y = 7; y <= 19; ++y) {
+	for (int x = 4; x <= 15; ++x) {
+		for (int y = 4; y <= 19; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData6[index + 0] = 128; // R
 			mapData6[index + 1] = 128; // G
 			mapData6[index + 2] = 128; // B
 		}
 	}
-	for (int x = 0; x <= 12; ++x) {
-		for (int y = 7; y <= 12; ++y) {
+	for (int x = 0; x <= 15; ++x) {
+		for (int y = 4; y <= 15; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData6[index + 0] = 128; // R
 			mapData6[index + 1] = 128; // G
@@ -306,16 +308,16 @@ void createRoad6() {
 }
 
 void createRoad7() {
-	for (int x = 7; x <= 12; ++x) {
-		for (int y = 7; y <= 19; ++y) {
+	for (int x = 4; x <= 15; ++x) {
+		for (int y = 4; y <= 19; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData7[index + 0] = 128; // R
 			mapData7[index + 1] = 128; // G
 			mapData7[index + 2] = 128; // B
 		}
 	}
-	for (int x = 7; x <= 19; ++x) {
-		for (int y = 7; y <= 12; ++y) {
+	for (int x = 4; x <= 19; ++x) {
+		for (int y = 4; y <= 15; ++y) {
 			int index = (y * mapWidth + x) * 3;
 			mapData7[index + 0] = 128; // R
 			mapData7[index + 1] = 128; // G
@@ -326,6 +328,15 @@ void createRoad7() {
 	glGenTextures(1, &mapTexID7);
 	glBindTexture(GL_TEXTURE_2D, mapTexID7);
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, mapWidth, mapHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, mapData7);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+}
+
+void createGrass() {
+	// Create and upload map texture
+	glGenTextures(1, &mapTexID8);
+	glBindTexture(GL_TEXTURE_2D, mapTexID8);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, mapWidth, mapHeight, 0, GL_RGB, GL_UNSIGNED_BYTE, mapData8);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
@@ -345,18 +356,20 @@ void initEnvironment()
 			}
             // Select the texture based on tile type
             //GLuint currentTexture = mapTexID1;  // Default to grass (mapTexID1)
-            if (tileTypes[y][x] == 1) {
+            if (tileTypes[y][x] == ROAD_EAST_WEST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID2); // Road texture 1 (straight road)
-            } else if (tileTypes[y][x] == 2) {
+            } else if (tileTypes[y][x] == ROAD_CROSS) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID3);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == 3) {
+            } else if (tileTypes[y][x] == ROAD_NORTH_EAST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID4);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == 4) {
+            } else if (tileTypes[y][x] == ROAD_SOUTH_EAST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID5);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == 5) {
+            } else if (tileTypes[y][x] == ROAD_NORTH_WEST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID6);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == 6) {
+            } else if (tileTypes[y][x] == ROAD_SOUTH_WEST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID7);// Road texture 2 (turn road)
+            } else if (tileTypes[y][x] == GRASS) {
+                glBindTexture(GL_TEXTURE_2D, mapTexID8);// Road texture 2 (turn road)
             } else {
 				glBindTexture(GL_TEXTURE_2D, mapTexID1);
 			}
@@ -468,6 +481,11 @@ void init(void)
 		mapData7[i * 3 + 1] = 200; // G
 		mapData7[i * 3 + 2] = 0;   // B
 	}
+	for (int i = 0; i < mapWidth * mapHeight; ++i) {
+		mapData8[i * 3 + 0] = 0;   // R
+		mapData8[i * 3 + 1] = 200; // G
+		mapData8[i * 3 + 2] = 0;   // B
+	}
 
 	assignRoadTypes();
 	createRoad1();
@@ -477,6 +495,7 @@ void init(void)
 	createRoad5();
 	createRoad6();
 	createRoad7();
+	createGrass();
 
 	printError("init arrays");
 }
@@ -708,13 +727,13 @@ void display(void)
 
 int main(int argc, char *argv[])
 {
-	// Map map;
-	// map.LoadMapFromFile("map1.map");
-	// printf("map height: %d\nmap width: %d", map.GetHeight(), map.GetWidth());
-	// for (size_t i = 0; i < map.GetHeight() * map.GetWidth(); i++)
-	// {
-	// 	printf("%d ", map.GetGrid()[i]);
-	// }
+	Map map;
+	map.LoadMapFromFile("map1.map");
+	printf("map height: %d\nmap width: %d", map.GetHeight(), map.GetWidth());
+	for (size_t i = 0; i < map.GetHeight() * map.GetWidth(); i++)
+	{
+		printf("%d ", map.GetGrid()[i]);
+	}
 	
 
 	glutInitDisplayMode(GLUT_RGB | GLUT_DOUBLE | GLUT_DEPTH);
