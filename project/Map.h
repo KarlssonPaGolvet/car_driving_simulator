@@ -12,6 +12,10 @@ enum NodeType{
     BUILDING_1 = 7,
     BUILDING_2 = 8,
     GRASS = 9,
+    WEST_EAST_SOUTH = 10,
+    WEST_EAST_NORTH = 11,
+    NORTH_SOUTH_WEST = 12,
+    NORTH_SOUTH_EAST = 13
 };
 
 class Map{
