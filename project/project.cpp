@@ -83,8 +83,6 @@ vec3 vertex_normals[] =
   	vec3(0.0f,1.0f,0.0f)
 };
 
-int tileTypes[120][120]; // 0 = grass, 1 = road_straight, 2 = road_turn, etc.
-
 vec2 tex_coords[] =
 {
   	vec2(0.0f,0.0f),
@@ -143,7 +141,7 @@ Model *blade, *balcony, *roof, *walls, *environment; // Windmill
 Car car;
 Map map;
 //Model *car;
-Model *ground, *tile, *skybox;
+Model *ground, *tile, *skybox, *house;
 mat4 rot, rot2, trans, total;
 mat4 skyMatrix;
 
@@ -153,29 +151,6 @@ GLuint skyProgram;
 GLuint myTex;
 GLuint skyTex;
 
-
-void assignRoadTypes() {
-    for (int x = 0; x < mapWidth; ++x) {
-        for (int y = 0; y < mapHeight; ++y) {
-            // if (x == 6 && y >= 5 && y <= 7) {
-            //     tileTypes[y][x] = ROAD_EAST_WEST; // West-East
-            // } else if (x == 7 && y >= 5 && y <= 7) {
-            //     tileTypes[y][x] = ROAD_CROSS; // Crossing
-            // } else if (x == 8 && y >= 5 && y <= 7) {
-            //     tileTypes[y][x] = ROAD_NORTH_EAST; // North-East
-            // } else if (x == 9 && y >= 5 && y <= 7) {
-            //     tileTypes[y][x] = ROAD_SOUTH_EAST; // South-East
-            // } else if (x == 10 && y >= 5 && y <= 7) {
-            //     tileTypes[y][x] = ROAD_NORTH_WEST; // North-West
-            // } else if (x == 11 && y >= 5 && y <= 7) {
-            //     tileTypes[y][x] = ROAD_SOUTH_WEST; // South-West
-            // } else {
-            //     tileTypes[y][x] = ROAD_NORTH_SOUTH; // South-North
-            // }
-			tileTypes[y][x] = map.GetNode(x, y);
-        }
-    }
-}
 
 void createRoad1() {
 	for (int x = 0; x <= 19; ++x) {
@@ -452,35 +427,30 @@ void drawEnvironment()
 {
 	for (int x = 0; x < 20; ++x) {
         for (int y = 0; y < 20; ++y) {
-			//printf("%d\n", tileTypes[y][x]);
-			if (tileTypes[y][x] != 0) {
-				//printf("%d\n", x);
-				//printf("%d\n", y);
-				//printf("%d\n\n", tileTypes[y][x]);
-			}
+			
             // Select the texture based on tile type
             //GLuint currentTexture = mapTexID1;  // Default to grass (mapTexID1)
-            if (tileTypes[y][x] == ROAD_EAST_WEST) {
+            if (map.GetNode(x, y) == ROAD_EAST_WEST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID2); // Road texture 1 (straight road)
-            } else if (tileTypes[y][x] == ROAD_CROSS) {
+            } else if (map.GetNode(x, y) == ROAD_CROSS) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID3);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == ROAD_NORTH_EAST) {
+            } else if (map.GetNode(x, y) == ROAD_NORTH_EAST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID4);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == ROAD_SOUTH_EAST) {
+            } else if (map.GetNode(x, y) == ROAD_SOUTH_EAST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID5);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == ROAD_NORTH_WEST) {
+            } else if (map.GetNode(x, y) == ROAD_NORTH_WEST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID6);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == ROAD_SOUTH_WEST) {
+            } else if (map.GetNode(x, y) == ROAD_SOUTH_WEST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID7);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == GRASS) {
+            } else if (map.GetNode(x, y) == GRASS) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID8);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == WEST_EAST_SOUTH) {
+            } else if (map.GetNode(x, y) == WEST_EAST_SOUTH) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID9);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == WEST_EAST_NORTH) {
+            } else if (map.GetNode(x, y) == WEST_EAST_NORTH) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID10);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == NORTH_SOUTH_WEST) {
+            } else if (map.GetNode(x, y) == NORTH_SOUTH_WEST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID11);// Road texture 2 (turn road)
-            } else if (tileTypes[y][x] == NORTH_SOUTH_EAST) {
+            } else if (map.GetNode(x, y) == NORTH_SOUTH_EAST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID12);// Road texture 2 (turn road)
             } else {
 				glBindTexture(GL_TEXTURE_2D, mapTexID1);
@@ -525,6 +495,9 @@ void init(void)
 	// Environment
 	ground = LoadDataToModel(vertices, vertex_normals, tex_coords, &groundColor, indices, 4, 6);
 	tile = LoadDataToModel(vertices2, vertex_normals, tex_coords1, &groundColor, indices, 4, 6);
+
+	// House
+	house = LoadModel("cottage/Cottage_FREE.obj");
 
 	// Skybox
 	//skybox = LoadModel("skybox-alt/skybox-full-tweaked.obj");
@@ -619,7 +592,7 @@ void init(void)
 		mapData12[i * 3 + 2] = 0;   // B
 	}
 
-	assignRoadTypes();
+	//assignRoadTypes();
 	createRoad1();
 	createRoad2();
 	createRoad3();
@@ -739,6 +712,18 @@ void drawCar()
 	DrawModel(car.GetModel(), program, "in_Position", "in_Normal", NULL);
 }
 
+void drawHouse()
+{
+	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[2]);
+
+	total = T(20.0, 0.0, 20.0);
+	vec3 col = vec3(1.0, 1.0,1.0);
+	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
+	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+	DrawModel(house, program, "in_Position", "in_Normal", NULL);
+
+}
+
 /*
 Function that draws the background, a.k.a. the skybox
 */
@@ -846,6 +831,7 @@ void display(void)
 	glUniformMatrix4fv(glGetUniformLocation(program, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);
 
 	drawEnvironment();
+	drawHouse();
 	drawCar();
 	drawTimer();
 
@@ -861,13 +847,13 @@ void display(void)
 
 int main(int argc, char *argv[])
 {
-	Map map;
-	map.LoadMapFromFile("map1.map");
-	printf("map height: %d\nmap width: %d", map.GetHeight(), map.GetWidth());
-	for (size_t i = 0; i < map.GetHeight() * map.GetWidth(); i++)
-	{
-		printf("%d ", map.GetGrid()[i]);
-	}
+	// Map map;
+	// map.LoadMapFromFile("map1.map");
+	// printf("map height: %d\nmap width: %d", map.GetHeight(), map.GetWidth());
+	// for (size_t i = 0; i < map.GetHeight() * map.GetWidth(); i++)
+	// {
+	// 	printf("%d ", map.GetGrid()[i]);
+	// }
 	
 
 	glutInitDisplayMode(GLUT_RGB | GLUT_DOUBLE | GLUT_DEPTH);

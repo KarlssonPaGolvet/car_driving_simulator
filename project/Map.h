@@ -22,7 +22,7 @@ class Map{
     unsigned int gridHeight, gridWidth;
     NodeType* grid;
 
-    bool GetNextValidLine(std::ifstream& file, std::string& line, int& lineNumber){
+    bool GetNextValidLine(std::ifstream& file, std::string& line, int& lineNumber) const {
         while (getline(file, line))
         {
             lineNumber++;
@@ -40,19 +40,19 @@ class Map{
     }
 
 public:
-    NodeType* GetGrid(){
+    NodeType* GetGrid() const {
         return grid;
     }
 
-    unsigned int GetHeight(){
+    unsigned int GetHeight() const {
         return gridHeight;
     }
 
-    unsigned int GetWidth(){
+    unsigned int GetWidth() const {
         return gridWidth;
     }
 
-    NodeType GetNode(unsigned int x, unsigned int y){
+    NodeType GetNode(unsigned int const x, unsigned int const y) const{
         return grid[x + y * gridWidth];
     }
 
