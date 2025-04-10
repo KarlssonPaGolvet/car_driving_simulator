@@ -142,7 +142,7 @@ Model *blade, *balcony, *roof, *walls, *environment; // Windmill
 Car car;
 Map map;
 //Model *car;
-Model *ground, *tile, *skybox, *house, *watch_tower;
+Model *ground, *tile, *skybox, *house, *watch_tower, *oldHouse;
 mat4 rot, rot2, trans, total;
 mat4 skyMatrix;
 
@@ -150,7 +150,7 @@ mat4 skyMatrix;
 GLuint program;
 GLuint skyProgram;
 GLuint myTex;
-GLuint skyTex, houseTex, watchTex;
+GLuint skyTex, houseTex, watchTex, oldHouseTex;
 
 
 void createRoad1() {
@@ -443,6 +443,17 @@ void drawHouse2(float x, float y)
 	DrawModel(watch_tower, program, "in_Position", "in_Normal", "inTexCoord");
 }
 
+void drawHouse3(float x, float y)
+{
+	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
+	glBindTexture(GL_TEXTURE_2D, oldHouseTex);
+	total = T(x * 12.0, 0.0, y * 12.0) * S(0.03, 0.03, 0.03);
+	vec3 col = vec3(1.0, 1.0,1.0);
+	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
+	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+	DrawModel(oldHouse, program, "in_Position", "in_Normal", "inTexCoord");
+}
+
 /*
 Function that draws the environment
 */
@@ -479,6 +490,8 @@ void drawEnvironment()
                 glBindTexture(GL_TEXTURE_2D, mapTexID8);// Road texture 2 (turn road)
             } else if (map.GetNode(x, y) == BUILDING_2) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID8);// Road texture 2 (turn road)
+            } else if (map.GetNode(x, y) == BUILDING_3) {
+                glBindTexture(GL_TEXTURE_2D, mapTexID8);// Road texture 2 (turn road)
             } else {
 				glBindTexture(GL_TEXTURE_2D, mapTexID1);
 			}
@@ -496,6 +509,8 @@ void drawEnvironment()
 				drawHouse(x, y);
 			} else if (map.GetNode(x, y) == BUILDING_2) {
 				drawHouse2(x, y);
+			} else if (map.GetNode(x, y) == BUILDING_3) {
+				drawHouse3(x, y);
 			}
         }
     }
@@ -532,6 +547,7 @@ void init(void)
 	// House
 	house = LoadModel("cottage/Cottage_FREE.obj");
 	watch_tower = LoadModel("watch-tower/Wooden-Watch-Tower/wooden_watch_tower.obj");
+	oldHouse = LoadModel("Old_House/Old_House_Files/Old_House.obj");
 
 	// Skybox
 	//skybox = LoadModel("skybox-alt/skybox-full-tweaked.obj");
@@ -542,7 +558,8 @@ void init(void)
 	// LoadTGATextureSimple("skybox-alt/cloud-landscape.tga", &skyTex);
 	LoadTGATextureSimple("skybox/SkyBoxFull.tga", &skyTex);
 	LoadTGATextureSimple("watch-tower/Wooden-Watch-Tower/textures/Wood_Tower_Col.tga", &watchTex);
-	LoadTGATextureSimple("skybox/SkyBoxFull.tga", &houseTex);
+	LoadTGATextureSimple("cottage/Cottage_Dirt_Base_Color.tga", &houseTex);
+	LoadTGATextureSimple("Old_House/Old_House_Texture/House_body.tga", &oldHouseTex);
 	//houseTex = LoadTexture("cottage/Cottage_Clean/Cottage_Clean_Normal.png", 1);
 
 	dumpInfo();
