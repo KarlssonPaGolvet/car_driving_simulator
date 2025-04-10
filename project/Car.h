@@ -9,8 +9,8 @@ class Car{
     GLfloat rotation{0.0f};
     vec3 position = {0.0f, 0.0f, 0.0f};
     vec3 forwardDirection = {0.0f, 0.0f, 1.0f};
-    double forwardSpeed{10}; // distance per second
-    double turnSpeed{M_PI / 2}; // radians per second
+    double forwardSpeed{20}; // distance per second
+    double turnSpeed{2 * M_PI / 2}; // radians per second
 
 public:
 

@@ -8,13 +8,14 @@
 #include "MicroGlut.h"
 #include <math.h>
 #include <chrono>
-#include <format>
+//#include <format>
 #define MAIN
 #include "LittleOBJLoader.h"
 #include "LoadTGA.h"
 #include "VectorUtils4.h"
 #include "Car.h"
 #include "Map.h"
+#include "LoadTexture-with-demo/LoadTexture.h"
 #include "my-stbtt/my-stbtt-lib.h"
 
 // uses framework OpenGL
@@ -141,7 +142,7 @@ Model *blade, *balcony, *roof, *walls, *environment; // Windmill
 Car car;
 Map map;
 //Model *car;
-Model *ground, *tile, *skybox, *house;
+Model *ground, *tile, *skybox, *house, *watch_tower;
 mat4 rot, rot2, trans, total;
 mat4 skyMatrix;
 
@@ -149,7 +150,7 @@ mat4 skyMatrix;
 GLuint program;
 GLuint skyProgram;
 GLuint myTex;
-GLuint skyTex;
+GLuint skyTex, houseTex, watchTex;
 
 
 void createRoad1() {
@@ -420,6 +421,28 @@ void createGrass() {
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 }
 
+void drawHouse(float x, float y)
+{
+	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
+	glBindTexture(GL_TEXTURE_2D, houseTex);
+	total = T(x * 12.0, 0.0, y * 12.0) * S(0.75, 0.75, 0.75);
+	vec3 col = vec3(1.0, 1.0,1.0);
+	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
+	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+	DrawModel(house, program, "in_Position", "in_Normal", "inTexCoord");
+}
+
+void drawHouse2(float x, float y)
+{
+	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
+	glBindTexture(GL_TEXTURE_2D, watchTex);
+	total = T(x * 12.0, 0.0, y * 12.0) * S(1.5, 1.5, 1.5);
+	vec3 col = vec3(1.0, 1.0,1.0);
+	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
+	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+	DrawModel(watch_tower, program, "in_Position", "in_Normal", "inTexCoord");
+}
+
 /*
 Function that draws the environment
 */
@@ -452,6 +475,10 @@ void drawEnvironment()
                 glBindTexture(GL_TEXTURE_2D, mapTexID11);// Road texture 2 (turn road)
             } else if (map.GetNode(x, y) == NORTH_SOUTH_EAST) {
                 glBindTexture(GL_TEXTURE_2D, mapTexID12);// Road texture 2 (turn road)
+            } else if (map.GetNode(x, y) == BUILDING_1) {
+                glBindTexture(GL_TEXTURE_2D, mapTexID8);// Road texture 2 (turn road)
+            } else if (map.GetNode(x, y) == BUILDING_2) {
+                glBindTexture(GL_TEXTURE_2D, mapTexID8);// Road texture 2 (turn road)
             } else {
 				glBindTexture(GL_TEXTURE_2D, mapTexID1);
 			}
@@ -463,7 +490,13 @@ void drawEnvironment()
             glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
 
             // Draw the current tile
+			glUniform1f(glGetUniformLocation(program, "texUnitYes"), 0);
             DrawModel(tile, program, "in_Position", "in_Normal", "inTexCoord");
+			if (map.GetNode(x, y) == BUILDING_1) {
+				drawHouse(x, y);
+			} else if (map.GetNode(x, y) == BUILDING_2) {
+				drawHouse2(x, y);
+			}
         }
     }
 }
@@ -498,6 +531,7 @@ void init(void)
 
 	// House
 	house = LoadModel("cottage/Cottage_FREE.obj");
+	watch_tower = LoadModel("watch-tower/Wooden-Watch-Tower/wooden_watch_tower.obj");
 
 	// Skybox
 	//skybox = LoadModel("skybox-alt/skybox-full-tweaked.obj");
@@ -507,6 +541,9 @@ void init(void)
 	// LoadTGATextureSimple("grass.tga", &myTex); // Not used at the moment
 	// LoadTGATextureSimple("skybox-alt/cloud-landscape.tga", &skyTex);
 	LoadTGATextureSimple("skybox/SkyBoxFull.tga", &skyTex);
+	LoadTGATextureSimple("watch-tower/Wooden-Watch-Tower/textures/Wood_Tower_Col.tga", &watchTex);
+	LoadTGATextureSimple("skybox/SkyBoxFull.tga", &houseTex);
+	//houseTex = LoadTexture("cottage/Cottage_Clean/Cottage_Clean_Normal.png", 1);
 
 	dumpInfo();
 
@@ -705,23 +742,12 @@ void drawCar()
 	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[2]);
 
 	total = T(car.GetPosition().x, car.GetPosition().y, car.GetPosition().z) * Ry(car.GetRotation());
-	printf("\rcar x=%f", car.GetPosition().x);
+	//printf("\rcar x=%f", car.GetPosition().x);
 	vec3 col = vec3(1.0, 0.0,0.0);
 	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
 	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 0);
 	DrawModel(car.GetModel(), program, "in_Position", "in_Normal", NULL);
-}
-
-void drawHouse()
-{
-	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[2]);
-
-	total = T(20.0, 0.0, 20.0);
-	vec3 col = vec3(1.0, 1.0,1.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(house, program, "in_Position", "in_Normal", NULL);
-
 }
 
 /*
@@ -831,7 +857,6 @@ void display(void)
 	glUniformMatrix4fv(glGetUniformLocation(program, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);
 
 	drawEnvironment();
-	drawHouse();
 	drawCar();
 	drawTimer();
 

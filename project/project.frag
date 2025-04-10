@@ -12,6 +12,8 @@ uniform vec3 lightSourcesColorArr[4];
 uniform float specularExponent;
 uniform bool isDirectional[4];
 uniform mat4 lookAtMatrix;
+uniform float texUnitYes;
+
 
 in vec3 surfacePos;
 in vec3 pos;
@@ -43,9 +45,7 @@ void main(void)
 
 		totC += (lightSourcesColorArr[i] * (diff + spec) * 0.5);
 	}
-	
-	//out_Color = vec4(totC, 1.0); */
-	//FragColor = texture(texUnit, texCoord);
+	*/
 	const vec3 light = vec3(0.58, 0.58, -2);
 
 	float shade;
@@ -55,27 +55,15 @@ void main(void)
 	if (pos.y == 0.0)
 	{
 		FragColor = texture(texUnit, texCoord) * shade;
-		//if (pos.x < 100 && pos.z < 100) {
-		//	vec3 xcolor = vec3(1.0, 1.0, 0.0);
-		//	FragColor = vec4(xcolor, 1.0) * shade;
-		//} else {
-		//	vec3 xcolor = vec3(0.0, 0.0, 1.0);
-		//	FragColor = vec4(xcolor, 1.0) * shade;
-		//}
-			
-		
-		//if (int(pos.x) % 40 < 10 || int(pos.z) % 40 < 10)
-		//{
-		//	out_Color = vec4(0.0, 0.0, 1.0, 1.0) * shade;
-		//}
-		//else 
-		//{
-		//	out_Color = vec4(1.0, 1.0, 0.0, 1.0) * shade;
-		//}
 	}
 	else 
-	{
-		FragColor = vec4(color, 1.0) * shade;
+	{	
+		if (texUnitYes == 1) {
+			FragColor = texture(texUnit, texCoord) * shade;
+		} 
+		else {
+			FragColor = vec4(color, 1.0) * shade;
+		}
 	}
 
 }
