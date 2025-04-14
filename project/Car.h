@@ -7,7 +7,7 @@
 class Car{
     Model* model;
     GLfloat rotation{0.0f};
-    vec3 position = {0.0f, 0.0f, 0.0f};
+    vec3 position = {60.0f, 0.0f, 60.0f};
     vec3 forwardDirection = {0.0f, 0.0f, 1.0f};
     double forwardSpeed{20}; // distance per second
     double turnSpeed{2 * M_PI / 2}; // radians per second
@@ -22,8 +22,18 @@ public:
         return rotation;
     }
 
+    vec3 GetFront(){
+        return position + vec3(cos(-rotation + M_PI / 2), 0 , sin(-rotation + M_PI / 2));
+    }
+
     vec3 GetPosition(){
         return position;
+    }
+
+    void SetPosition(float const x, float const y, float const z){
+        position.x = x;
+        position.y = y;
+        position.z = z;
     }
 
     void SetModel(Model* newModel){

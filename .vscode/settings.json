@@ -47,6 +47,7 @@
         "streambuf": "cpp",
         "cinttypes": "cpp",
         "typeinfo": "cpp",
-        "my-stbtt-lib.h": "c"
+        "my-stbtt-lib.h": "c",
+        "format": "cpp"
     }
 }
