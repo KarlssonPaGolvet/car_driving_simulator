@@ -1,5 +1,9 @@
 #include <fstream>
 #include <sstream>
+#include <map>
+
+#include "GL_utilities.h"
+#include "MicroGlut.h"
 
 enum NodeType{
     ROAD_CROSS = 0,
@@ -9,19 +13,21 @@ enum NodeType{
     ROAD_NORTH_WEST = 4,
     ROAD_SOUTH_EAST = 5,
     ROAD_SOUTH_WEST = 6,
-    BUILDING_1 = 7,
-    BUILDING_2 = 8,
-    GRASS = 9,
-    WEST_EAST_SOUTH = 10,
-    WEST_EAST_NORTH = 11,
-    NORTH_SOUTH_WEST = 12,
-    NORTH_SOUTH_EAST = 13,
-    BUILDING_3 = 14
+    GRASS = 7, 
+    WEST_EAST_SOUTH = 8, 
+    WEST_EAST_NORTH = 9, 
+    NORTH_SOUTH_WEST = 10, 
+    NORTH_SOUTH_EAST = 11, 
+    BUILDING_1 = 100, 
+    BUILDING_2 = 101, 
+    BUILDING_3 = 102
 };
 
 class Map{
     unsigned int gridHeight, gridWidth;
     NodeType* grid;
+    std::map<NodeType, GLuint> NodeTypeToTextureIndex {};
+    unsigned char *mapData; // RGB
 
     bool GetNextValidLine(std::ifstream& file, std::string& line, int& lineNumber) const {
         while (getline(file, line))
@@ -39,8 +45,31 @@ class Map{
         }
         return false;
     }
+    
+    void createRoad1();
+    void createRoad2();
+    void createRoad3();
+    void createRoad4();
+    void createRoad5();
+    void createRoad6();
+    void createRoad7();
+    void createRoad8();
+    void createRoad9();
+    void createRoad10();
+    void createRoad11();
+    void createGrass();
 
 public:
+    void CreateNodes();
+
+    bool IsRoad(int const x, int const y){
+        return GetNode(x, y) < 100;
+    }
+
+    GLuint GetTexture(int const x, int const y){
+        return NodeTypeToTextureIndex.at(GetNode(x, y));
+    }
+
     NodeType* GetGrid() const {
         return grid;
     }
@@ -104,10 +133,11 @@ public:
         }
 
         file.close();
-     
+        mapData = (unsigned char*) malloc(gridHeight * gridWidth * 3);
     }
 
     ~Map(){
         delete[] grid;
+        delete mapData;
     }
 };
