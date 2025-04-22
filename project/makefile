@@ -11,7 +11,7 @@ build :
 	g++ -std=c++20 -Wall -c project.cpp -I../common -I$(commondir)Linux -DGL_GLEXT_PROTOTYPES
 	g++ -std=c++20 -Wall -c CollisionHandler.cpp -I../common -I$(commondir)Linux -DGL_GLEXT_PROTOTYPES
 	g++ -std=c++20 -Wall -c Map.cpp -I../common -I$(commondir)Linux -DGL_GLEXT_PROTOTYPES
-	g++ -o project project.o CollisionHandler.o GL_utilities.o LoadTGA.o MicroGlut.o my-stbtt-lib.o -lXt -lX11 -lGL -lm
+	g++ -o project project.o CollisionHandler.o Map.o GL_utilities.o LoadTGA.o MicroGlut.o my-stbtt-lib.o -lXt -lX11 -lGL -lm
 
 
 run : 
@@ -22,7 +22,7 @@ run :
 	g++ -std=c++20 -Wall -c project.cpp -I../common -I$(commondir)Linux -DGL_GLEXT_PROTOTYPES
 	g++ -std=c++20 -Wall -c CollisionHandler.cpp -I../common -I$(commondir)Linux -DGL_GLEXT_PROTOTYPES
 	g++ -std=c++20 -Wall -c Map.cpp -I../common -I$(commondir)Linux -DGL_GLEXT_PROTOTYPES
-	g++ -o project project.o CollisionHandler.o GL_utilities.o LoadTGA.o MicroGlut.o my-stbtt-lib.o -lXt -lX11 -lGL -lm
+	g++ -o project project.o CollisionHandler.o Map.o GL_utilities.o LoadTGA.o MicroGlut.o my-stbtt-lib.o -lXt -lX11 -lGL -lm
 	./project
 
 

@@ -9,6 +9,7 @@ in vec3 in_Normal;
 out vec2 texCoord;
 uniform sampler2D texUnit;
 out vec3 transformedNormal;
+out vec3 originalNormal;
 uniform vec3 color;
 out vec3 surfacePos;
 out vec3 pos;
@@ -17,8 +18,11 @@ void main(void)
 {
 	gl_Position = projMatrix*lookAtMatrix*mdlMatrix*vec4(in_Position, 1.0);
 	//mat3 normalMatrix1 = mat3(transpose(inverse(lookAtMatrix * mdlMatrix)));
-	mat3 normalMatrix1 = mat3(projMatrix*lookAtMatrix*mdlMatrix);
-	transformedNormal = normalMatrix1 * in_Normal;
+	//mat3 normalMatrix1 = mat3(projMatrix*lookAtMatrix*mdlMatrix);
+	//transformedNormal = normalMatrix1 * in_Normal;
+	mat3 normalMatrix = transpose(inverse(mat3(lookAtMatrix * mdlMatrix)));
+	transformedNormal = normalize(normalMatrix * in_Normal);
+	originalNormal = in_Normal;
 	texCoord = inTexCoord;
 	pos = in_Position;
 

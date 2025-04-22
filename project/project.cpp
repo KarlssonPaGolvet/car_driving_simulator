@@ -74,6 +74,10 @@ GLuint indices[] =
 };
 
 // Light sources
+vec3 sunDirection{-1.0f, 0.5f, -1.0f};
+vec3 sunColor{1.0f, 0.5f, 0.0f};
+
+
 vec3 lightSourcesColorsArr[] = { 
 	vec3(1.0f, 0.0f, 0.0f), // Red light
 	vec3(0.0f, 1.0f, 0.0f), // Green light
@@ -164,6 +168,9 @@ void drawEnvironment()
             if (map.IsRoad(x, y))
 			{
 				glBindTexture(GL_TEXTURE_2D, map.GetTexture(x, y));
+			} else 
+			{
+				glBindTexture(GL_TEXTURE_2D, map.GetGrass());
 			}
 			
             // Bind the correct texture
@@ -361,9 +368,17 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 		{
 			lookAtMatrix = Rx(-M_PI/200) * lookAtMatrix;
 		}
+		if (glutKeyIsDown('<')) // To be able to rotate around X axis
+		{
+			lookAtMatrix = Rx(M_PI/200) * lookAtMatrix;
+		}
 		if (glutKeyIsDown('z')) // To be able to rotate around Z axis
 		{
 			lookAtMatrix = Rz(-M_PI/200) * lookAtMatrix;
+		}
+		if (glutKeyIsDown('c')) // To be able to rotate around Z axis
+		{
+			lookAtMatrix = Rz(M_PI/200) * lookAtMatrix;
 		}
 		if (glutKeyIsDown('n')){
 			gameUpdate(deltaTime);
@@ -519,8 +534,8 @@ void display(void)
 	glUseProgram(program);
 	glBindTexture(GL_TEXTURE_2D, myTex);
 
-	glUniform3fv(glGetUniformLocation(program, "lightSourcesDirPosArr"), 4, &lightSourcesDirectionsPositions[0].x);
-	glUniform3fv(glGetUniformLocation(program, "lightSourcesColorArr"), 4, &lightSourcesColorsArr[0].x);
+	glUniform3fv(glGetUniformLocation(program, "sunDirection"), 1, &sunDirection.x);
+	glUniform3fv(glGetUniformLocation(program, "sunColor"), 1, &sunColor.x);
 	glUniform1iv(glGetUniformLocation(program, "isDirectional"), 4, isDirectional);
 	glUniformMatrix4fv(glGetUniformLocation(program, "projMatrix"), 1, GL_TRUE, projectionMatrix);
 	glUniformMatrix4fv(glGetUniformLocation(program, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);

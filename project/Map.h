@@ -70,6 +70,10 @@ public:
         return NodeTypeToTextureIndex.at(GetNode(x, y));
     }
 
+    GLuint GetGrass(){
+        return NodeTypeToTextureIndex.at(GRASS);
+    }
+
     NodeType* GetGrid() const {
         return grid;
     }
