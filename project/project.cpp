@@ -74,7 +74,7 @@ GLuint indices[] =
 };
 
 // Light sources
-vec3 sunDirection{-1.0f, 0.5f, -1.0f};
+vec3 sunDirection{-1.0f, 1.0f, -1.0f};
 vec3 sunColor{1.0f, 0.5f, 0.0f};
 
 
@@ -120,7 +120,7 @@ mat4 skyMatrix;
 
 // Reference to shader program
 GLuint program;
-GLuint skyProgram;
+GLuint skyProgram, shadowProgram, debugDepthMapProgram;
 GLuint myTex;
 GLuint skyTex, houseTex, watchTex, oldHouseTex;
 
@@ -157,10 +157,7 @@ void drawHouse3(float x, float y)
 	DrawModel(oldHouse, program, "in_Position", "in_Normal", "inTexCoord");
 }
 
-/*
-Function that draws the environment
-*/
-void drawEnvironment()
+void drawRoads()
 {
 	for (int x = 0; x < map.GetWidth(); ++x) {
         for (int y = 0; y < map.GetHeight(); ++y) {
@@ -182,6 +179,14 @@ void drawEnvironment()
             // Draw the current tile
 			glUniform1f(glGetUniformLocation(program, "texUnitYes"), 0);
             DrawModel(tile, program, "in_Position", "in_Normal", "inTexCoord");
+        }
+    }
+}
+
+void drawBuildings()
+{
+	for (int x = 0; x < map.GetWidth(); ++x) {
+        for (int y = 0; y < map.GetHeight(); ++y) {
 			if (map.GetNode(x, y) == BUILDING_1) {
 				drawHouse(x, y);
 			} else if (map.GetNode(x, y) == BUILDING_2) {
@@ -191,6 +196,15 @@ void drawEnvironment()
 			}
         }
     }
+}
+
+/*
+Function that draws the environment
+*/
+void drawEnvironment()
+{
+	drawRoads();
+	drawBuildings();
 }
 
 void createCollision(){
@@ -221,6 +235,10 @@ void createCollision(){
     }
 
 }
+
+
+GLuint depthMap, depthMapFBO;
+GLuint shadWidth{8192}, shadHeight{4096};
 
 stbfont *debugFont, *timerFont;
 
@@ -274,10 +292,44 @@ void init(void)
 	glUniformMatrix4fv(glGetUniformLocation(program, "projectionMatrix"), 1, GL_TRUE, projectionMatrix);
 	glUniform1i(glGetUniformLocation(program, "texUnit"), 0); // Texture unit 0
 	
+	debugDepthMapProgram = loadShaders("project-debugDepthMap.vert", "project-debugDepthMap.frag");
+	printError("init shadow shader");
+	
+	shadowProgram = loadShaders("project-shadow.vert", "project-shadow.frag");
+	printError("init shadow shader");
+	
+	glGenFramebuffers(1, &depthMapFBO);
+	printError("shadow frame buffer creation");
+	
+	glGenTextures(1, &depthMap);
+	glBindTexture(GL_TEXTURE_2D, depthMap);
+	glTexImage2D(GL_TEXTURE_2D,
+		0, GL_DEPTH_COMPONENT24, shadWidth, shadHeight, 0, 
+		GL_DEPTH_COMPONENT, GL_FLOAT, 0);
+	glTexParameteri(GL_TEXTURE_2D,
+			GL_TEXTURE_COMPARE_MODE,
+			GL_COMPARE_REF_TO_TEXTURE);
+	glTexParameteri(GL_TEXTURE_2D,
+			GL_TEXTURE_COMPARE_FUNC,
+			GL_COMPARE_REF_TO_TEXTURE);		
+	glTexParameteri(GL_TEXTURE_2D,
+		GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D,
+		GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	printError("shadow depth map");
+	
+	glBindFramebuffer(GL_FRAMEBUFFER, depthMapFBO);
+	glFramebufferTexture(GL_FRAMEBUFFER,
+		GL_DEPTH_ATTACHMENT, depthMap, 0);
+	glDrawBuffer(GL_NONE);
+	glReadBuffer(GL_NONE);
+	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) printf("framebuffer failed");
+	printError("shadow frame buffer configuration");
+	
 	// Load and compile skybox shaders
 	skyProgram = loadShaders("project-sky.vert", "project-sky.frag");
-	printError("init shader");
-	
+	printError("init sky shader");
+
 	glUniformMatrix4fv(glGetUniformLocation(skyProgram, "projectionMatrix"), 1, GL_TRUE, projectionMatrix);
 	glUniform1i(glGetUniformLocation(skyProgram, "texUnit"), 0);
 	
@@ -290,6 +342,7 @@ void init(void)
 }
 
 bool debugMode{false};
+bool debugShadowMap{false};
 bool gameRunning{true};
 std::chrono::time_point start_time = std::chrono::high_resolution_clock::now();
 std::chrono::milliseconds inGameTimeSinceStart_ms = static_cast<std::chrono::milliseconds>(0);
@@ -301,6 +354,7 @@ void toggleDebugMode(){
 }
 
 bool debugWasPressedLastFrame{false};
+bool debugShadowMapWasPressedLastFrame{false};
 bool pauseWasPressedLastFrame{false};
 /*
 Function that controls movement in the program
@@ -328,6 +382,17 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 		pauseWasPressedLastFrame = true;
 	}else{
 		pauseWasPressedLastFrame = false;	
+	}
+
+	if (glutKeyIsDown('t'))
+	{
+		if (!debugShadowMapWasPressedLastFrame)
+		{
+			debugShadowMap = !debugShadowMap;
+		}
+		debugShadowMapWasPressedLastFrame = true;
+	}else{
+		debugShadowMapWasPressedLastFrame = false;	
 	}
 
 	if(debugMode){
@@ -508,6 +573,103 @@ void displayDebugInfo(){
 	my_stbtt_print(continuationPoint, 600, std::to_string(collisionObjects).c_str(), debugFont);
 }
 
+mat4 matrixMLP;
+
+void renderShadowDepthMap(){
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, depthMapFBO);
+	int widthBefore = glutGet(GLUT_WINDOW_WIDTH);
+	int heightBefore = glutGet(GLUT_WINDOW_HEIGHT);
+	glViewport(0, 0, shadWidth, shadHeight);
+	glClear(GL_DEPTH_BUFFER_BIT);
+
+	float near_plane = 1.0f, far_plane = 200.5f;
+	mat4 lightProjection = ortho(-120.0f, 120.0f, -60.0f, 60.0f, near_plane, far_plane);
+	//mat4 matrixMLP = lookAt(car.GetPosition() + sunDirection * 10, car.GetPosition(), vec3(0, 1, 0));
+	matrixMLP = lightProjection * lookAt(car.GetPosition() + sunDirection * 60, car.GetPosition(), vec3(0, 1, 0));
+
+	
+	// Render
+	glUseProgram(shadowProgram);
+	glUniformMatrix4fv(
+		glGetUniformLocation( shadowProgram, "mvp"),
+		1, GL_TRUE, matrixMLP.m	);
+
+	// for (int x = 0; x < map.GetWidth(); ++x) {
+	// 	for (int y = 0; y < map.GetHeight(); ++y) {
+			
+	// 		// Set the model matrix for the current tile
+	// 		total = T(x * 12.0f, 0.0f, y * 12.0f); // Tile position (adjust the scale as necessary)
+	// 		glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+
+	// 		// Draw the current tile
+	// 		DrawModel(tile, shadowProgram, "in_Position", NULL, NULL);
+	// 	}
+	// }
+		
+	for (int x = 0; x < map.GetWidth(); ++x) {
+		for (int y = 0; y < map.GetHeight(); ++y) {
+			if (map.GetNode(x, y) == BUILDING_1) {
+				total = T(x * 12.0, 0.0, y * 12.0) * S(0.75, 0.75, 0.75);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(house, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_2) {
+				total = T(x * 12.0, -1.0, y * 12.0) * S(1.5, 1.5, 1.5);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(watch_tower, shadowProgram, "in_Position", "in_Normal", "inTexCoord");
+			} else if (map.GetNode(x, y) == BUILDING_3) {
+				total = T(x * 12.0, 0.0, y * 12.0) * S(0.03, 0.03, 0.03);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(oldHouse, shadowProgram, "in_Position", "in_Normal", "inTexCoord");
+			}
+		}
+	}
+	
+	
+	
+	
+	total = T(car.GetPosition().x, car.GetPosition().y, car.GetPosition().z) * Ry(car.GetRotation());
+
+	glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+	DrawModel(car.GetModel(), shadowProgram, "in_Position", NULL, NULL);
+	
+	// Reset for normal rendering
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+	glViewport(0, 0, widthBefore, heightBefore);
+}
+
+unsigned int quadVAO = 0;
+unsigned int quadVBO;
+void displayShadowDepthMap(){
+	glUseProgram(debugDepthMapProgram);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, depthMap);
+	glUniform1f(glGetUniformLocation(debugDepthMapProgram, "near_plane"), 1.0f);
+	glUniform1f(glGetUniformLocation(debugDepthMapProgram, "far_plane"), 7.5f);
+	if (quadVAO == 0)
+    {
+        float quadVertices[] = {
+            // positions        // texture Coords
+            -1.0f,  1.0f, 0.0f, 0.0f, 1.0f,
+            -1.0f, -1.0f, 0.0f, 0.0f, 0.0f,
+             1.0f,  1.0f, 0.0f, 1.0f, 1.0f,
+             1.0f, -1.0f, 0.0f, 1.0f, 0.0f,
+        };
+        // setup plane VAO
+        glGenVertexArrays(1, &quadVAO);
+        glGenBuffers(1, &quadVBO);
+        glBindVertexArray(quadVAO);
+        glBindBuffer(GL_ARRAY_BUFFER, quadVBO);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices, GL_STATIC_DRAW);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+        glEnableVertexAttribArray(1);
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    }
+    glBindVertexArray(quadVAO);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glBindVertexArray(0);
+}
+
 std::chrono::time_point lastFrameStart = std::chrono::high_resolution_clock::now();
 
 void display(void)
@@ -531,8 +693,25 @@ void display(void)
 	glUseProgram(skyProgram);
 	drawSkyBox();
 
+	printError("before shadow render");
+	renderShadowDepthMap();
+	printError("after shadow render");
+
 	glUseProgram(program);
+	glActiveTexture(GL_TEXTURE0);
 	glBindTexture(GL_TEXTURE_2D, myTex);
+
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, depthMap);
+
+	glActiveTexture(GL_TEXTURE0);
+	glUniform1i(glGetUniformLocation(program, "shadow"), 1);
+	float const shadowBias{0.0005f};
+	mat4 matrixShadow = T(0.5, 0.5, 0.5 - shadowBias) * S(0.5, 0.5, 0.5) * matrixMLP;
+
+	glUniformMatrix4fv(
+		glGetUniformLocation( program, "matrixShadow"),
+		1, GL_TRUE, matrixShadow.m	);
 
 	glUniform3fv(glGetUniformLocation(program, "sunDirection"), 1, &sunDirection.x);
 	glUniform3fv(glGetUniformLocation(program, "sunColor"), 1, &sunColor.x);
@@ -549,6 +728,12 @@ void display(void)
 	if (debugMode) {
 		displayDebugInfo();
 	}
+
+	if (debugShadowMap)
+	{
+		displayShadowDepthMap();
+	}
+	
 
 	glutSwapBuffers();
 }
