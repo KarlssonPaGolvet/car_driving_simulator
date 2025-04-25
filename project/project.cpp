@@ -16,7 +16,6 @@
 #include "CollisionHandler.h"
 
 // uses framework OpenGL
-// uses framework Cocoa
 
 #define near 1.0
 
@@ -114,7 +113,7 @@ Model *blade, *balcony, *roof, *walls, *environment; // Windmill
 Car car;
 Map map;
 //Model *car;
-Model *ground, *tile, *skybox, *house, *watch_tower, *oldHouse;
+Model *ground, *tile, *skybox, *house, *watch_tower, *oldHouse, *woodHouse;
 mat4 rot, rot2, trans, total;
 mat4 skyMatrix;
 
@@ -122,39 +121,82 @@ mat4 skyMatrix;
 GLuint program;
 GLuint skyProgram, shadowProgram, debugDepthMapProgram;
 GLuint myTex;
-GLuint skyTex, houseTex, watchTex, oldHouseTex;
+GLuint skyTex, houseTex, watchTex, oldHouseTex, woodHouseTex;
 
-void drawHouse(float x, float y)
+void drawHouse(float x, float y, float degree)
 {
 	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
 	glBindTexture(GL_TEXTURE_2D, houseTex);
-	total = T(x * 12.0, 0.0, y * 12.0) * S(0.75, 0.75, 0.75);
+	if (degree == 0) {
+		total = T(x * 12.0, 0.0, y * 12.0) * S(0.75, 0.75, 0.75);
+	} else if (degree == 90) {
+		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(0.75, 0.75, 0.75);
+	} else if (degree == 180) {
+		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(0.75, 0.75, 0.75);
+	} else if (degree == 270) {
+		total = T(x * 12.0, 0.0, y * 12.0) * Ry(3*M_PI/2) * S(0.75, 0.75, 0.75);
+	}
 	vec3 col = vec3(1.0, 1.0,1.0);
 	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
 	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
 	DrawModel(house, program, "in_Position", "in_Normal", "inTexCoord");
 }
 
-void drawHouse2(float x, float y)
+void drawHouse2(float x, float y, float degree)
 {
 	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
 	glBindTexture(GL_TEXTURE_2D, watchTex);
-	total = T(x * 12.0, -1.0, y * 12.0) * S(1.5, 1.5, 1.5);
+	if (degree == 0) {
+		total = T(x * 12.0, -1.0, y * 12.0) * S(1.5, 1.5, 1.5);
+	} else if (degree == 90) {
+		total = T(x * 12.0, -1.0, y * 12.0) * Ry(M_PI/2) * S(1.5, 1.5, 1.5);
+	} else if (degree == 180) {
+		total = T(x * 12.0, -1.0, y * 12.0) * Ry(M_PI) * S(1.5, 1.5, 1.5);
+	} else if (degree == 270) {
+		total = T(x * 12.0, -1.0, y * 12.0) * Ry(3*M_PI/2) * S(1.5, 1.5, 1.5);
+	}
 	vec3 col = vec3(1.0, 1.0,1.0);
 	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
 	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
 	DrawModel(watch_tower, program, "in_Position", "in_Normal", "inTexCoord");
 }
 
-void drawHouse3(float x, float y)
+void drawHouse3(float x, float y, float degree)
 {
 	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
 	glBindTexture(GL_TEXTURE_2D, oldHouseTex);
-	total = T(x * 12.0, 0.0, y * 12.0) * S(0.03, 0.03, 0.03);
+	if (degree == 0) {
+		total = T(x * 12.0, 0.0, y * 12.0) * S(0.03, 0.03, 0.03);
+	} else if (degree == 90) {
+		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(0.03, 0.03, 0.03);
+	} else if (degree == 180) {
+		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(0.03, 0.03, 0.03);
+	} else if (degree == 270) {
+		total = T(x * 12.0, 0.0, y * 12.0) * Ry(3*M_PI/2) * S(0.03, 0.03, 0.03);
+	}
 	vec3 col = vec3(1.0, 1.0,1.0);
 	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
 	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
 	DrawModel(oldHouse, program, "in_Position", "in_Normal", "inTexCoord");
+}
+
+void drawHouse4(float x, float y, float degree)
+{
+	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
+	glBindTexture(GL_TEXTURE_2D, woodHouseTex);
+	if (degree == 0) {
+		total = T(x * 12.0, 0.0, y * 12.0) * S(2, 2, 2);
+	} else if (degree == 90) {
+		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(2, 2, 2);
+	} else if (degree == 180) {
+		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(2, 2, 2);
+	} else if (degree == 270) {
+		total = T(x * 12.0, 0.0, y * 12.0) * Ry(3*M_PI/2) * S(2, 2, 2);
+	}
+	vec3 col = vec3(1.0, 1.0,1.0);
+	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
+	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+	DrawModel(woodHouse, program, "in_Position", "in_Normal", "inTexCoord");
 }
 
 void drawRoads()
@@ -188,11 +230,37 @@ void drawBuildings()
 	for (int x = 0; x < map.GetWidth(); ++x) {
         for (int y = 0; y < map.GetHeight(); ++y) {
 			if (map.GetNode(x, y) == BUILDING_1) {
-				drawHouse(x, y);
+				drawHouse(x, y, 0);
 			} else if (map.GetNode(x, y) == BUILDING_2) {
-				drawHouse2(x, y);
+				drawHouse2(x, y, 0);
 			} else if (map.GetNode(x, y) == BUILDING_3) {
-				drawHouse3(x, y);
+				drawHouse3(x, y, 0);
+			} else if (map.GetNode(x, y) == BUILDING_1_2) {
+				drawHouse(x, y, 90);
+			} else if (map.GetNode(x, y) == BUILDING_1_3) {
+				drawHouse(x, y, 180);
+			} else if (map.GetNode(x, y) == BUILDING_1_4) {
+				drawHouse(x, y, 270);
+			} else if (map.GetNode(x, y) == BUILDING_2_2) {
+				drawHouse2(x, y, 90);
+			} else if (map.GetNode(x, y) == BUILDING_2_3) {
+				drawHouse2(x, y, 180);
+			} else if (map.GetNode(x, y) == BUILDING_2_4) {
+				drawHouse2(x, y, 270);
+			} else if (map.GetNode(x, y) == BUILDING_3_2) {
+				drawHouse3(x, y, 90);
+			} else if (map.GetNode(x, y) == BUILDING_3_3) {
+				drawHouse3(x, y, 180);
+			} else if (map.GetNode(x, y) == BUILDING_3_4) {
+				drawHouse3(x, y, 270);
+			} else if (map.GetNode(x, y) == BUILDING_4) {
+				drawHouse4(x, y, 0);
+			} else if (map.GetNode(x, y) == BUILDING_4_2) {
+				drawHouse4(x, y, 90);
+			} else if (map.GetNode(x, y) == BUILDING_4_3) {
+				drawHouse4(x, y, 180);
+			} else if (map.GetNode(x, y) == BUILDING_4_4) {
+				drawHouse4(x, y, 270);
 			}
         }
     }
@@ -217,7 +285,25 @@ void createCollision(){
 				float const lower_right_x = x * 12 + 5.5;
 				float const lower_right_y = y * 12 - 6;
 				collisionHandler.AddCollisionRectangle(upper_left_x, upper_left_y, lower_right_x, lower_right_y);
-			} else if (map.GetNode(x, y) == BUILDING_2){
+			} else if (map.GetNode(x, y) == BUILDING_1_2){
+				float const upper_left_x = x * 12 - 5.5;
+				float const upper_left_y = y * 12 + 5.5;
+				float const lower_right_x = x * 12 + 6;
+				float const lower_right_y = y * 12 - 5.5;
+				collisionHandler.AddCollisionRectangle(upper_left_x, upper_left_y, lower_right_x, lower_right_y);
+			} else if (map.GetNode(x, y) == BUILDING_1_3){
+				float const upper_left_x = x * 12 - 5.5;
+				float const upper_left_y = y * 12 + 6;
+				float const lower_right_x = x * 12 + 5.5;
+				float const lower_right_y = y * 12 - 5.5;
+				collisionHandler.AddCollisionRectangle(upper_left_x, upper_left_y, lower_right_x, lower_right_y);
+			} else if (map.GetNode(x, y) == BUILDING_1_4){
+				float const upper_left_x = x * 12 - 6;
+				float const upper_left_y = y * 12 + 5.5;
+				float const lower_right_x = x * 12 + 5.5;
+				float const lower_right_y = y * 12 - 5.5;
+				collisionHandler.AddCollisionRectangle(upper_left_x, upper_left_y, lower_right_x, lower_right_y);
+			} else if (map.GetNode(x, y) == BUILDING_2 || map.GetNode(x, y) == BUILDING_2_2 || map.GetNode(x, y) == BUILDING_2_3 || map.GetNode(x, y) == BUILDING_2_4){
 				float const upper_left_x = x * 12 - 4;
 				float const upper_left_y = y * 12 + 4;
 				float const lower_right_x = x * 12 + 4;
@@ -226,7 +312,31 @@ void createCollision(){
 			} else if (map.GetNode(x, y) == BUILDING_3){
 				float const upper_left_x = x * 12 - 5;
 				float const upper_left_y = y * 12 + 5.5;
-				float const lower_right_x = x * 12 + 6.5;
+				float const lower_right_x = x * 12 + 7;
+				float const lower_right_y = y * 12 - 4;
+				collisionHandler.AddCollisionRectangle(upper_left_x, upper_left_y, lower_right_x, lower_right_y);
+			} else if (map.GetNode(x, y) == BUILDING_3_2){
+				float const upper_left_x = x * 12 - 4;
+				float const upper_left_y = y * 12 + 5;
+				float const lower_right_x = x * 12 + 5.5;
+				float const lower_right_y = y * 12 - 7;
+				collisionHandler.AddCollisionRectangle(upper_left_x, upper_left_y, lower_right_x, lower_right_y);
+			} else if (map.GetNode(x, y) == BUILDING_3_3){
+				float const upper_left_x = x * 12 - 7;
+				float const upper_left_y = y * 12 + 4;
+				float const lower_right_x = x * 12 + 5;
+				float const lower_right_y = y * 12 - 5.5;
+				collisionHandler.AddCollisionRectangle(upper_left_x, upper_left_y, lower_right_x, lower_right_y);
+			} else if (map.GetNode(x, y) == BUILDING_3_4){
+				float const upper_left_x = x * 12 - 5.5;
+				float const upper_left_y = y * 12 + 7;
+				float const lower_right_x = x * 12 + 4;
+				float const lower_right_y = y * 12 - 5;
+				collisionHandler.AddCollisionRectangle(upper_left_x, upper_left_y, lower_right_x, lower_right_y);
+			} else if (map.GetNode(x, y) == BUILDING_4 || map.GetNode(x, y) == BUILDING_4_2 || map.GetNode(x, y) == BUILDING_4_3 || map.GetNode(x, y) == BUILDING_4_4){
+				float const upper_left_x = x * 12 - 4;
+				float const upper_left_y = y * 12 + 4;
+				float const lower_right_x = x * 12 + 4;
 				float const lower_right_y = y * 12 - 4;
 				collisionHandler.AddCollisionRectangle(upper_left_x, upper_left_y, lower_right_x, lower_right_y);
 			}
@@ -269,6 +379,7 @@ void init(void)
 	house = LoadModel("cottage/Cottage_FREE.obj");
 	watch_tower = LoadModel("watch-tower/Wooden-Watch-Tower/wooden_watch_tower.obj");
 	oldHouse = LoadModel("Old_House/Old_House_Files/Old_House.obj");
+	woodHouse = LoadModel("WoodHouse/WoodHouse.obj");
 	
 	// Skybox
 	skybox = LoadModel("skybox/skyboxfull.obj");
@@ -278,6 +389,7 @@ void init(void)
 	LoadTGATextureSimple("watch-tower/Wooden-Watch-Tower/textures/Wood_Tower_Col.tga", &watchTex);
 	LoadTGATextureSimple("cottage/Cottage_Dirt_Base_Color.tga", &houseTex);
 	LoadTGATextureSimple("Old_House/Old_House_Texture/House_body.tga", &oldHouseTex);
+	LoadTGATextureSimple("WoodHouse/Diffuse.tga", &woodHouseTex);
 	
 	dumpInfo();
 	
@@ -300,7 +412,7 @@ void init(void)
 	
 	glGenFramebuffers(1, &depthMapFBO);
 	printError("shadow frame buffer creation");
-	
+
 	glGenTextures(1, &depthMap);
 	glBindTexture(GL_TEXTURE_2D, depthMap);
 	glTexImage2D(GL_TEXTURE_2D,
@@ -582,10 +694,10 @@ void renderShadowDepthMap(){
 	glViewport(0, 0, shadWidth, shadHeight);
 	glClear(GL_DEPTH_BUFFER_BIT);
 
-	float near_plane = 1.0f, far_plane = 200.5f;
-	mat4 lightProjection = ortho(-120.0f, 120.0f, -60.0f, 60.0f, near_plane, far_plane);
+	float near_plane = 1.0f, far_plane = 400.5f;
+	mat4 lightProjection = ortho(-30.0f, 290.0f, -120.0f, 30.0f, near_plane, far_plane);
 	//mat4 matrixMLP = lookAt(car.GetPosition() + sunDirection * 10, car.GetPosition(), vec3(0, 1, 0));
-	matrixMLP = lightProjection * lookAt(car.GetPosition() + sunDirection * 60, car.GetPosition(), vec3(0, 1, 0));
+	matrixMLP = lightProjection * lookAt(car.GetPosition() + sunDirection * 120, car.GetPosition(), vec3(0, 1, 0));
 
 	
 	// Render
@@ -612,14 +724,66 @@ void renderShadowDepthMap(){
 				total = T(x * 12.0, 0.0, y * 12.0) * S(0.75, 0.75, 0.75);
 				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
 				DrawModel(house, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_1_2) {
+				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(0.75, 0.75, 0.75);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(house, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_1_3) {
+				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(0.75, 0.75, 0.75);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(house, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_1_4) {
+				total = T(x * 12.0, 0.0, y * 12.0) * Ry(3*M_PI/2) * S(0.75, 0.75, 0.75);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(house, shadowProgram, "in_Position", NULL, NULL);
 			} else if (map.GetNode(x, y) == BUILDING_2) {
 				total = T(x * 12.0, -1.0, y * 12.0) * S(1.5, 1.5, 1.5);
 				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(watch_tower, shadowProgram, "in_Position", "in_Normal", "inTexCoord");
+				DrawModel(watch_tower, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_2_2) {
+				total = T(x * 12.0, -1.0, y * 12.0) * Ry(M_PI/2) * S(1.5, 1.5, 1.5);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(watch_tower, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_2_3) {
+				total = T(x * 12.0, -1.0, y * 12.0) * Ry(M_PI) * S(1.5, 1.5, 1.5);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(watch_tower, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_2_4) {
+				total = T(x * 12.0, -1.0, y * 12.0) * Ry(3 * M_PI/2) * S(1.5, 1.5, 1.5);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(watch_tower, shadowProgram, "in_Position", NULL, NULL);
 			} else if (map.GetNode(x, y) == BUILDING_3) {
 				total = T(x * 12.0, 0.0, y * 12.0) * S(0.03, 0.03, 0.03);
 				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(oldHouse, shadowProgram, "in_Position", "in_Normal", "inTexCoord");
+				DrawModel(oldHouse, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_3_2) {
+				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(0.03, 0.03, 0.03);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(oldHouse, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_3_3) {
+				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(0.03, 0.03, 0.03);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(oldHouse, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_3_4) {
+				total = T(x * 12.0, 0.0, y * 12.0) * Ry(3 * M_PI/2) * S(0.03, 0.03, 0.03);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(oldHouse, shadowProgram, "in_Position", NULL, NULL);
+			}  else if (map.GetNode(x, y) == BUILDING_4) {
+				total = T(x * 12.0, 0.0, y * 12.0) * S(2, 2, 2);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(woodHouse, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_4_2) {
+				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(2, 2, 2);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(woodHouse, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_4_3) {
+				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(2, 2, 2);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(woodHouse, shadowProgram, "in_Position", NULL, NULL);
+			} else if (map.GetNode(x, y) == BUILDING_4_4) {
+				total = T(x * 12.0, 0.0, y * 12.0) * Ry(3 * M_PI/2) * S(2, 2, 2);
+				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+				DrawModel(woodHouse, shadowProgram, "in_Position", NULL, NULL);
 			}
 		}
 	}

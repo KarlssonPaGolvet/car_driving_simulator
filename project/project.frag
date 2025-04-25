@@ -12,7 +12,6 @@ uniform float specularExponent;
 uniform mat4 lookAtMatrix;
 uniform float texUnitYes;
 
-
 in vec3 surfacePos;
 in vec3 pos;
 in vec4 lightView_Position;
@@ -49,6 +48,9 @@ void main(void)
 		}
 	}
 
-	FragColor *= textureProj( shadow, lightView_Position);
+	vec3 p = lightView_Position.xyz / lightView_Position.w;
+	if (p.x <= 1 && p.y <= 1 && p.x >= 0 && p.y >= 0){
+		FragColor *= clamp(textureProj( shadow, lightView_Position), 0.2, 1) ;
+	}
 
 }

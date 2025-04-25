@@ -20,7 +20,20 @@ enum NodeType{
     NORTH_SOUTH_EAST = 11, 
     BUILDING_1 = 100, 
     BUILDING_2 = 101, 
-    BUILDING_3 = 102
+    BUILDING_3 = 102,
+    BUILDING_1_2 = 103,
+    BUILDING_1_3 = 104,
+    BUILDING_1_4 = 105, 
+    BUILDING_2_2 = 106,
+    BUILDING_2_3 = 107,
+    BUILDING_2_4 = 108,
+    BUILDING_3_2 = 109,
+    BUILDING_3_3 = 110,
+    BUILDING_3_4 = 111,
+    BUILDING_4 = 112,
+    BUILDING_4_2 = 113,
+    BUILDING_4_3 = 114,
+    BUILDING_4_4 = 115
 };
 
 class Map{
