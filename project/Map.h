@@ -1,9 +1,13 @@
 #include <fstream>
 #include <sstream>
 #include <map>
+#include <vector>
 
 #include "GL_utilities.h"
 #include "MicroGlut.h"
+#include "objects/Building.h"
+#include "objects/GroundTile.h"
+#include "LoadTGA.h"
 
 enum NodeType{
     ROAD_CROSS = 0,
@@ -39,8 +43,14 @@ enum NodeType{
 class Map{
     unsigned int gridHeight, gridWidth;
     NodeType* grid;
-    std::map<NodeType, GLuint> NodeTypeToTextureIndex {};
+    std::map<NodeType, GLuint> NodeTypeToTextureIndex {}; // tiles + buildings
+    std::map<NodeType, mat4> BuildingNodeTypeToOffRotScaleMatrix {}; // uuuh, name tbd...
+    std::map<NodeType, Model*> BuildingNodeTypeToModel {}; // uuuh, name tbd...
     unsigned char *mapData; // RGB
+    std::vector<GroundTile> tiles;
+    std::vector<Building> buildings;
+    Shader mainShader;
+    Shader shadowShader;
 
     bool GetNextValidLine(std::ifstream& file, std::string& line, int& lineNumber) const {
         while (getline(file, line))
@@ -71,9 +81,57 @@ class Map{
     void createRoad10();
     void createRoad11();
     void createGrass();
+    void createBuilding1();
+    void createBuilding2();
+    void createBuilding3();
+    void createBuilding4();
 
 public:
     void CreateNodes();
+
+    void CreateRenderObjects();
+
+    void SetMainShader(GLuint program,
+        const char* vertexVariableName,
+        const char* normalVariableName,
+        const char* texCoordVariableName,
+        const char* mtvMatrixVariableName,
+        const char* colorVariableName,
+        const char* textureToggleVariableName){
+            mainShader.program = program;
+            mainShader.vertexVariableName = vertexVariableName;
+            mainShader.normalVariableName = normalVariableName;
+            mainShader.texCoordVariableName = texCoordVariableName;
+            mainShader.mtvMatrixVariableName = mtvMatrixVariableName;
+            mainShader.colorVariableName = colorVariableName;
+            mainShader.textureToggleVariableName = textureToggleVariableName;
+        }
+
+    void SetShadowShader(GLuint program, const char* vertexVariableName, const char* mtvMatrixVariableName){
+            shadowShader.program = program;
+            shadowShader.vertexVariableName = vertexVariableName;
+            shadowShader.mtvMatrixVariableName = mtvMatrixVariableName;
+        }
+
+    void Render(){
+        for (size_t i = 0; i < tiles.size(); i++)
+        {
+            tiles.at(i).Render();
+        }
+        for (size_t i = 0; i < buildings.size(); i++)
+        {
+            buildings.at(i).Render();
+        }
+        
+    }
+
+    void RenderBuildingsShadow(){
+        for (size_t i = 0; i < buildings.size(); i++)
+        {
+            buildings.at(i).RenderNoTexture();
+        }
+        
+    }
 
     bool IsRoad(int const x, int const y){
         return GetNode(x, y) < 100;

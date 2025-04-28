@@ -14,6 +14,7 @@
 #include "LoadTexture-with-demo/LoadTexture.h"
 #include "my-stbtt/my-stbtt-lib.h"
 #include "CollisionHandler.h"
+#include "objects/Building.h"
 
 // uses framework OpenGL
 
@@ -43,37 +44,8 @@ vec3 vertices[] =
  	vec3(kGroundSize,-0.0f,kGroundSize)
 };
 
-//Tile
-vec3 vertices2[] =
-{
- 	vec3(-6.0f,0.0f,-6.0f),
- 	vec3(-6.0f,0.0f,6.0f),
- 	vec3(6.0f,-0.0f,-6.0f),
- 	vec3(6.0f,-0.0f,6.0f)
-};
-
-vec3 vertex_normals[] =
-{
-  	vec3(0.0f,1.0f,0.0f),
-  	vec3(0.0f,1.0f,0.0f),
-  	vec3(0.0f,1.0f,0.0f),
-  	vec3(0.0f,1.0f,0.0f)
-};
-
-vec2 tex_coords[] =
-{
-  	vec2(0.0f,0.0f),
-  	vec2(0.0f,1.0f),
-  	vec2(1.0f,0.0f), 
-  	vec2(1.0f,1.0f)
-};
-GLuint indices[] =
-{
-  0, 1, 2, 1, 3, 2
-};
-
 // Light sources
-vec3 sunDirection{0.5f, 1.0f, -1.0f};
+vec3 sunDirection{1.0f, 1.0f, -1.0f};
 vec3 sunColor{1.0f, 0.5f, 0.0f};
 
 
@@ -113,172 +85,27 @@ Model *blade, *balcony, *roof, *walls, *environment; // Windmill
 Car car;
 Map map;
 //Model *car;
-Model *ground, *tile, *skybox, *house, *watch_tower, *oldHouse, *woodHouse;
+Model *ground, *skybox;
 mat4 rot, rot2, trans, total;
 mat4 skyMatrix;
 
 // Reference to shader program
 GLuint program;
 GLuint skyProgram, shadowProgram, debugDepthMapProgram;
-GLuint myTex;
-GLuint skyTex, houseTex, watchTex, oldHouseTex, woodHouseTex;
-
-void drawHouse(float x, float y, float degree)
-{
-	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
-	glBindTexture(GL_TEXTURE_2D, houseTex);
-	if (degree == 0) {
-		total = T(x * 12.0, 0.0, y * 12.0) * S(0.75, 0.75, 0.75);
-	} else if (degree == 90) {
-		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(0.75, 0.75, 0.75);
-	} else if (degree == 180) {
-		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(0.75, 0.75, 0.75);
-	} else if (degree == 270) {
-		total = T(x * 12.0, 0.0, y * 12.0) * Ry(3*M_PI/2) * S(0.75, 0.75, 0.75);
-	}
-	vec3 col = vec3(1.0, 1.0,1.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(house, program, "in_Position", "in_Normal", "inTexCoord");
-}
-
-void drawHouse2(float x, float y, float degree)
-{
-	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
-	glBindTexture(GL_TEXTURE_2D, watchTex);
-	if (degree == 0) {
-		total = T(x * 12.0, -1.0, y * 12.0) * S(1.5, 1.5, 1.5);
-	} else if (degree == 90) {
-		total = T(x * 12.0, -1.0, y * 12.0) * Ry(M_PI/2) * S(1.5, 1.5, 1.5);
-	} else if (degree == 180) {
-		total = T(x * 12.0, -1.0, y * 12.0) * Ry(M_PI) * S(1.5, 1.5, 1.5);
-	} else if (degree == 270) {
-		total = T(x * 12.0, -1.0, y * 12.0) * Ry(3*M_PI/2) * S(1.5, 1.5, 1.5);
-	}
-	vec3 col = vec3(1.0, 1.0,1.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(watch_tower, program, "in_Position", "in_Normal", "inTexCoord");
-}
-
-void drawHouse3(float x, float y, float degree)
-{
-	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
-	glBindTexture(GL_TEXTURE_2D, oldHouseTex);
-	if (degree == 0) {
-		total = T(x * 12.0, 0.0, y * 12.0) * S(0.03, 0.03, 0.03);
-	} else if (degree == 90) {
-		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(0.03, 0.03, 0.03);
-	} else if (degree == 180) {
-		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(0.03, 0.03, 0.03);
-	} else if (degree == 270) {
-		total = T(x * 12.0, 0.0, y * 12.0) * Ry(3*M_PI/2) * S(0.03, 0.03, 0.03);
-	}
-	vec3 col = vec3(1.0, 1.0,1.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(oldHouse, program, "in_Position", "in_Normal", "inTexCoord");
-}
-
-void drawHouse4(float x, float y, float degree)
-{
-	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 1);
-	glBindTexture(GL_TEXTURE_2D, woodHouseTex);
-	if (degree == 0) {
-		total = T(x * 12.0, 0.0, y * 12.0) * S(2, 2, 2);
-	} else if (degree == 90) {
-		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(2, 2, 2);
-	} else if (degree == 180) {
-		total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(2, 2, 2);
-	} else if (degree == 270) {
-		total = T(x * 12.0, 0.0, y * 12.0) * Ry(3*M_PI/2) * S(2, 2, 2);
-	}
-	vec3 col = vec3(1.0, 1.0,1.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(woodHouse, program, "in_Position", "in_Normal", "inTexCoord");
-}
-
-void drawRoads()
-{
-	for (int x = 0; x < map.GetWidth(); ++x) {
-        for (int y = 0; y < map.GetHeight(); ++y) {
-			
-            if (map.IsRoad(x, y))
-			{
-				glBindTexture(GL_TEXTURE_2D, map.GetTexture(x, y));
-			} else 
-			{
-				glBindTexture(GL_TEXTURE_2D, map.GetGrass());
-			}
-			
-            // Bind the correct texture
-
-            // Set the model matrix for the current tile
-			total = T(x * 12.0f, 0.0f, y * 12.0f); // Tile position (adjust the scale as necessary)
-            glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-
-            // Draw the current tile
-			glUniform1f(glGetUniformLocation(program, "texUnitYes"), 0);
-            DrawModel(tile, program, "in_Position", "in_Normal", "inTexCoord");
-        }
-    }
-}
-
-void drawBuildings()
-{
-	for (int x = 0; x < map.GetWidth(); ++x) {
-        for (int y = 0; y < map.GetHeight(); ++y) {
-			if (map.GetNode(x, y) == BUILDING_1) {
-				drawHouse(x, y, 0);
-			} else if (map.GetNode(x, y) == BUILDING_2) {
-				drawHouse2(x, y, 0);
-			} else if (map.GetNode(x, y) == BUILDING_3) {
-				drawHouse3(x, y, 0);
-			} else if (map.GetNode(x, y) == BUILDING_1_2) {
-				drawHouse(x, y, 90);
-			} else if (map.GetNode(x, y) == BUILDING_1_3) {
-				drawHouse(x, y, 180);
-			} else if (map.GetNode(x, y) == BUILDING_1_4) {
-				drawHouse(x, y, 270);
-			} else if (map.GetNode(x, y) == BUILDING_2_2) {
-				drawHouse2(x, y, 90);
-			} else if (map.GetNode(x, y) == BUILDING_2_3) {
-				drawHouse2(x, y, 180);
-			} else if (map.GetNode(x, y) == BUILDING_2_4) {
-				drawHouse2(x, y, 270);
-			} else if (map.GetNode(x, y) == BUILDING_3_2) {
-				drawHouse3(x, y, 90);
-			} else if (map.GetNode(x, y) == BUILDING_3_3) {
-				drawHouse3(x, y, 180);
-			} else if (map.GetNode(x, y) == BUILDING_3_4) {
-				drawHouse3(x, y, 270);
-			} else if (map.GetNode(x, y) == BUILDING_4) {
-				drawHouse4(x, y, 0);
-			} else if (map.GetNode(x, y) == BUILDING_4_2) {
-				drawHouse4(x, y, 90);
-			} else if (map.GetNode(x, y) == BUILDING_4_3) {
-				drawHouse4(x, y, 180);
-			} else if (map.GetNode(x, y) == BUILDING_4_4) {
-				drawHouse4(x, y, 270);
-			}
-        }
-    }
-}
+GLuint myTex, skyTex;
 
 /*
 Function that draws the environment
 */
 void drawEnvironment()
-{
-	drawRoads();
-	drawBuildings();
+{;
+	map.Render();
 }
 
 void createCollision(){
 	collisionHandler.AddBorder(-4, -4, 232, 232);
-	for (int x = 0; x < map.GetWidth(); ++x) {
-        for (int y = 0; y < map.GetHeight(); ++y) {
+	for (uint x = 0; x < map.GetWidth(); ++x) {
+        for (uint y = 0; y < map.GetHeight(); ++y) {
 			if (map.GetNode(x, y) == BUILDING_1){
 				float const upper_left_x = x * 12 - 5.5;
 				float const upper_left_y = y * 12 + 5.5;
@@ -372,24 +199,12 @@ void init(void)
 	// Car
 	car.SetModel(LoadModel("car/Car-Model/Car.obj"));
 
-	// Environment
-	tile = LoadDataToModel(vertices2, vertex_normals, tex_coords, NULL, indices, 4, 6);
-
-	// House
-	house = LoadModel("cottage/Cottage_FREE.obj");
-	watch_tower = LoadModel("watch-tower/Wooden-Watch-Tower/wooden_watch_tower.obj");
-	oldHouse = LoadModel("Old_House/Old_House_Files/Old_House.obj");
-	woodHouse = LoadModel("WoodHouse/WoodHouse.obj");
 	
 	// Skybox
 	skybox = LoadModel("skybox/skyboxfull.obj");
 	
 	// Textures
 	LoadTGATextureSimple("skybox/SkyBoxFull.tga", &skyTex);
-	LoadTGATextureSimple("watch-tower/Wooden-Watch-Tower/textures/Wood_Tower_Col.tga", &watchTex);
-	LoadTGATextureSimple("cottage/Cottage_Dirt_Base_Color.tga", &houseTex);
-	LoadTGATextureSimple("Old_House/Old_House_Texture/House_body.tga", &oldHouseTex);
-	LoadTGATextureSimple("WoodHouse/Diffuse.tga", &woodHouseTex);
 	
 	dumpInfo();
 	
@@ -448,6 +263,9 @@ void init(void)
 	glActiveTexture(GL_TEXTURE0);
 	
 	map.CreateNodes();
+	map.SetMainShader(program, "in_Position", "in_Normal", "inTexCoord", "mdlMatrix", "color", "texUnitYes");
+	map.SetShadowShader(shadowProgram, "in_Position", "mdlMatrix");
+	map.CreateRenderObjects();
 	glutRepeatingTimer(2);
 	
 	printError("init arrays");
@@ -695,7 +513,7 @@ void renderShadowDepthMap(){
 	glClear(GL_DEPTH_BUFFER_BIT);
 
 	float near_plane = 1.0f, far_plane = 400.5f;
-	mat4 lightProjection = ortho(-30.0f, 290.0f, -120.0f, 30.0f, near_plane, far_plane);
+	mat4 lightProjection = ortho(-30.0f, 290.0f, -30.0f, 120.0f, near_plane, far_plane);
 	//mat4 matrixMLP = lookAt(car.GetPosition() + sunDirection * 10, car.GetPosition(), vec3(0, 1, 0));
 	matrixMLP = lightProjection * lookAt(car.GetPosition() + sunDirection * 120, car.GetPosition(), vec3(0, 1, 0));
 
@@ -703,93 +521,10 @@ void renderShadowDepthMap(){
 	// Render
 	glUseProgram(shadowProgram);
 	glUniformMatrix4fv(
-		glGetUniformLocation( shadowProgram, "mvp"),
-		1, GL_TRUE, matrixMLP.m	);
-
-	// for (int x = 0; x < map.GetWidth(); ++x) {
-	// 	for (int y = 0; y < map.GetHeight(); ++y) {
-			
-	// 		// Set the model matrix for the current tile
-	// 		total = T(x * 12.0f, 0.0f, y * 12.0f); // Tile position (adjust the scale as necessary)
-	// 		glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-
-	// 		// Draw the current tile
-	// 		DrawModel(tile, shadowProgram, "in_Position", NULL, NULL);
-	// 	}
-	// }
-		
-	for (int x = 0; x < map.GetWidth(); ++x) {
-		for (int y = 0; y < map.GetHeight(); ++y) {
-			if (map.GetNode(x, y) == BUILDING_1) {
-				total = T(x * 12.0, 0.0, y * 12.0) * S(0.75, 0.75, 0.75);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(house, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_1_2) {
-				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(0.75, 0.75, 0.75);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(house, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_1_3) {
-				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(0.75, 0.75, 0.75);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(house, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_1_4) {
-				total = T(x * 12.0, 0.0, y * 12.0) * Ry(3*M_PI/2) * S(0.75, 0.75, 0.75);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(house, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_2) {
-				total = T(x * 12.0, -1.0, y * 12.0) * S(1.5, 1.5, 1.5);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(watch_tower, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_2_2) {
-				total = T(x * 12.0, -1.0, y * 12.0) * Ry(M_PI/2) * S(1.5, 1.5, 1.5);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(watch_tower, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_2_3) {
-				total = T(x * 12.0, -1.0, y * 12.0) * Ry(M_PI) * S(1.5, 1.5, 1.5);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(watch_tower, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_2_4) {
-				total = T(x * 12.0, -1.0, y * 12.0) * Ry(3 * M_PI/2) * S(1.5, 1.5, 1.5);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(watch_tower, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_3) {
-				total = T(x * 12.0, 0.0, y * 12.0) * S(0.03, 0.03, 0.03);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(oldHouse, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_3_2) {
-				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(0.03, 0.03, 0.03);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(oldHouse, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_3_3) {
-				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(0.03, 0.03, 0.03);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(oldHouse, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_3_4) {
-				total = T(x * 12.0, 0.0, y * 12.0) * Ry(3 * M_PI/2) * S(0.03, 0.03, 0.03);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(oldHouse, shadowProgram, "in_Position", NULL, NULL);
-			}  else if (map.GetNode(x, y) == BUILDING_4) {
-				total = T(x * 12.0, 0.0, y * 12.0) * S(2, 2, 2);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(woodHouse, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_4_2) {
-				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI/2) * S(2, 2, 2);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(woodHouse, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_4_3) {
-				total = T(x * 12.0, 0.0, y * 12.0) * Ry(M_PI) * S(2, 2, 2);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(woodHouse, shadowProgram, "in_Position", NULL, NULL);
-			} else if (map.GetNode(x, y) == BUILDING_4_4) {
-				total = T(x * 12.0, 0.0, y * 12.0) * Ry(3 * M_PI/2) * S(2, 2, 2);
-				glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-				DrawModel(woodHouse, shadowProgram, "in_Position", NULL, NULL);
-			}
-		}
-	}
+	glGetUniformLocation( shadowProgram, "mvp"),
+	1, GL_TRUE, matrixMLP.m	);
 	
-	
-	
+	map.RenderBuildingsShadow();
 	
 	total = T(car.GetPosition().x, car.GetPosition().y, car.GetPosition().z) * Ry(car.GetRotation());
 
@@ -845,7 +580,7 @@ void display(void)
 	} 
 	
 	printError("pre display");
-	GLfloat t = (GLfloat)glutGet(GLUT_ELAPSED_TIME);
+	
 	// clear the screen
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
