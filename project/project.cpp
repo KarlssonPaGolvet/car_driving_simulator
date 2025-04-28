@@ -73,7 +73,7 @@ GLuint indices[] =
 };
 
 // Light sources
-vec3 sunDirection{-1.0f, 1.0f, -1.0f};
+vec3 sunDirection{0.5f, 1.0f, -1.0f};
 vec3 sunColor{1.0f, 0.5f, 0.0f};
 
 
