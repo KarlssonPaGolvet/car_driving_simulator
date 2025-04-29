@@ -15,6 +15,7 @@
 #include "my-stbtt/my-stbtt-lib.h"
 #include "CollisionHandler.h"
 #include "objects/Building.h"
+#include <iostream>
 
 // uses framework OpenGL
 
@@ -79,6 +80,18 @@ GLfloat projectionMatrix[] = {
 mat4 lookAtMatrix = lookAt(24.0f, 10.0f, 0.0f, 
 						   0.0f, 10.0f, 0.0f,
 						   0.0f, 1.0f, 0.0f);
+
+// Particles
+GLfloat instancing_vertices[] = {-0.5f,-0.5f,0.0f,
+								 -0.5f, 0.5f,0.0f,
+								 0.5f, -0.5f,0.0f };
+unsigned int instanceVertexArrayObjID;
+GLfloat a = 0;
+GLfloat b = 0;
+	// Reference to shader program
+GLuint instancingProgram;
+
+GLuint InstancingTex;
 
 // Globals
 Model *blade, *balcony, *roof, *walls, *environment; // Windmill
@@ -181,6 +194,7 @@ stbfont *debugFont, *timerFont;
 
 void init(void)
 {
+	unsigned int vertexBufferObjID;
 	my_stbtt_init();
 	debugFont = my_stbtt_initfont("../common/my-stbtt/pdfonts/qumpellkano12.ttf", 50.0);
 	timerFont = my_stbtt_initfont("../common/my-stbtt/pdfonts/halt.ttf", 50.0);
@@ -214,7 +228,25 @@ void init(void)
 	
 	// Load and compile standard shaders
 	program = loadShaders("project.vert", "project.frag");
+	instancingProgram = loadShaders("billboard-instancing.vert", "billboard-instancing.frag");
 	printError("init shader");
+
+	glUseProgram(instancingProgram);
+	glGenVertexArrays(1, &instanceVertexArrayObjID);
+	glBindVertexArray(instanceVertexArrayObjID);
+	// Allocate Vertex Buffer Objects
+	glGenBuffers(1, &vertexBufferObjID);
+
+	// VBO for vertex data
+	glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObjID);
+	glBufferData(GL_ARRAY_BUFFER, 9*sizeof(GLfloat), instancing_vertices, GL_STATIC_DRAW);
+	glVertexAttribPointer(glGetAttribLocation(program, "in_Position"), 3, GL_FLOAT, GL_FALSE, 0, 0); 
+	glEnableVertexAttribArray(glGetAttribLocation(program, "in_Position"));
+
+	
+	LoadTGATextureSimple("star1.tga", &InstancingTex);
+
+	glUseProgram(program);
 	
 	glUniformMatrix4fv(glGetUniformLocation(program, "projectionMatrix"), 1, GL_TRUE, projectionMatrix);
 	glUniform1i(glGetUniformLocation(program, "texUnit"), 0); // Texture unit 0
@@ -396,25 +428,93 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 	}
 }
 
+int count = 10;
+float slope = 0;
+
+void explode(vec3 position)
+{    
+    glDisable(GL_DEPTH_TEST);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glUniform1i(glGetUniformLocation(instancingProgram, "tex"), 0); // Texture unit 0
+    a += 1;
+	b += 0.3;
+
+    // Calculate the translation matrix to position the billboard in world coordinates
+    mat4 translation = T(position.x, 1, position.z+3.5+b) * S(10 + a, 10 + a, 10 + a);
+
+	mat4 rotation = mat4(lookAtMatrix.m[0], lookAtMatrix.m[1], lookAtMatrix.m[2], 0,
+						lookAtMatrix.m[4], lookAtMatrix.m[5], lookAtMatrix.m[6], 0,
+				lookAtMatrix.m[8], lookAtMatrix.m[9], lookAtMatrix.m[10], 0,
+				0, 0, 0, 1
+	);
+	
+    // Combine the translation and rotation matrices
+    mat4 worldMatrix = translation * rotation;
+
+    // Print the world position for debugging
+    vec3 worldPosition = vec3(worldMatrix.m[3], worldMatrix.m[7], worldMatrix.m[11]);
+    std::cout << "World Position: (" << worldPosition.x << ", " << worldPosition.y << ", " << worldPosition.z << ")" << std::endl;
+
+    // Set the transformation matrix in the shader
+    glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "myMatrix"), 1, GL_TRUE, worldMatrix.m);
+	glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "projMatrix"), 1, GL_TRUE, projectionMatrix);
+	glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);
+    glUniform1f(glGetUniformLocation(instancingProgram, "angle"), a);
+    glUniform1f(glGetUniformLocation(instancingProgram, "slope"), slope);
+
+    // Bind texture and draw
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, InstancingTex);
+    glBindVertexArray(instanceVertexArrayObjID);    
+    glDrawArraysInstanced(GL_TRIANGLES, 0, 3, count);
+    glDisable(GL_BLEND);
+    glEnable(GL_DEPTH_TEST);
+}
+
+
+
+bool exploding = false;
+auto explosionStartTime = std::chrono::steady_clock::now();
+
 /*
 Function that draws the car
 */
 void drawCar()
 {
 	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[2]);
-	if (collisionHandler.Collides(car.GetFront().x, car.GetFront().z)) {
-		inGameTimeSinceStart_ms = std::chrono::milliseconds(0);
-		car.SetPosition(120.0, 0.0, 120.0);
-		gameRunning = false;
-	} 
-	total = T(car.GetPosition().x, car.GetPosition().y, car.GetPosition().z) * Ry(car.GetRotation());
 
-	vec3 col = vec3(1.0, 0.0,0.0);
-	glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-	glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-	glUniform1f(glGetUniformLocation(program, "texUnitYes"), 0);
-	DrawModel(car.GetModel(), program, "in_Position", "in_Normal", NULL);
+	if (!exploding && collisionHandler.Collides(car.GetFront().x, car.GetFront().z)) {
+		exploding = true;
+		explosionStartTime = std::chrono::steady_clock::now();
+		gameRunning = false;
+	}
+
+	if (exploding) {
+		auto now = std::chrono::steady_clock::now();
+		auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - explosionStartTime).count();
+
+		if (elapsed < 1000) {  
+			glUseProgram(instancingProgram);
+			explode(car.GetPosition());
+			glUseProgram(program);
+		} else {
+			exploding = false; // Stop explosion 
+			car.SetPosition(120.0, 0.0, 120.0);
+		}
+	}
+	else {
+		total = T(car.GetPosition().x, car.GetPosition().y, car.GetPosition().z) * Ry(car.GetRotation());
+
+		vec3 col = vec3(1.0, 0.0, 0.0);
+		glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
+		glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+		glUniform1f(glGetUniformLocation(program, "texUnitYes"), 0);
+		DrawModel(car.GetModel(), program, "in_Position", "in_Normal", NULL);
+	}
+	
 }
+
 
 /*
 Function that draws the background, a.k.a. the skybox
@@ -645,6 +745,7 @@ int main(int argc, char *argv[])
 	glutInitContextVersion(3, 2);
 	glutInitWindowSize(600, 600);
 	glutCreateWindow ("Project");
+	glutRepeatingTimer(20);
 	glutDisplayFunc(display); 
 	init ();
 	glutMainLoop();

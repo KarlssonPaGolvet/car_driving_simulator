@@ -1,0 +1,26 @@
+#version 150
+
+in  vec3 in_Position;
+uniform mat4 myMatrix;
+uniform mat4 projMatrix;
+uniform mat4 lookAtMatrix;
+uniform float angle;
+uniform float slope;
+out vec2 texCoord;
+
+void main(void)
+{
+	mat4 r;
+	float a = angle + gl_InstanceID * 0.5;
+	float rr = 1.0 - slope * gl_InstanceID * 0.01;
+	r[0] = rr*vec4(cos(a), -sin(a), 0, 0);
+	r[1] = rr*vec4(sin(a), cos(a), 0, 0);
+	r[2] = vec4(0, 0, 1, 0);
+	r[3] = vec4(0, 0, 0, 1);
+	// Adjust for star position in texture:
+//	texCoord.s = in_Position.x*2+0.5;
+//	texCoord.t = in_Position.y*2+0.0;
+	texCoord.s = in_Position.x+0.5;
+	texCoord.t = in_Position.y+0.5;
+	gl_Position = projMatrix*lookAtMatrix*myMatrix * vec4(in_Position, 1.0);
+}
