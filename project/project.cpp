@@ -10,6 +10,7 @@
 #include "LoadTGA.h"
 #include "VectorUtils4.h"
 #include "Car.h"
+#include "AICar.h"
 #include "Map.h"
 #include "LoadTexture-with-demo/LoadTexture.h"
 #include "my-stbtt/my-stbtt-lib.h"
@@ -18,6 +19,7 @@
 #include <iostream>
 
 // uses framework OpenGL
+#define GLUT_KEY_SPACE 32
 
 #define near 1.0
 
@@ -190,8 +192,8 @@ void createCollision(){
 GLuint depthMap, depthMapFBO;
 GLuint shadWidth{8192}, shadHeight{4096};
 
-stbfont *debugFont, *timerFont;
-std::vector<Car*> otherCars;
+stbfont *debugFont, *timerFont, *startScreenFont;
+std::vector<AICar*> otherCars;
 void init(void)
 {
 	unsigned int vertexBufferObjID;
@@ -199,6 +201,7 @@ void init(void)
 	debugFont = my_stbtt_initfont("../common/my-stbtt/pdfonts/qumpellkano12.ttf", 50.0);
 	timerFont = my_stbtt_initfont("../common/my-stbtt/pdfonts/halt.ttf", 50.0);
 	my_stbtt_set_color(1, 0, 0);
+	startScreenFont = my_stbtt_initfont("../common/my-stbtt/pdfonts/linux-libertine.ttf", 50.0);
 	
 	map.LoadMapFromFile("map1.map");
 
@@ -311,14 +314,16 @@ void init(void)
 	shadowShader.vertexVariableName = "in_Position";
 	shadowShader.mtvMatrixVariableName = "mdlMatrix";
 	playerCar = new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 120), vec3(1, 0, 0), mainShader, shadowShader);
-	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 120), vec3(0, 0, 1), mainShader, shadowShader));
-	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 110), vec3(0, 1, 0), mainShader, shadowShader));
-	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 100), vec3(0, 1, 1), mainShader, shadowShader));
-	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 80), vec3(1, 0, 0), mainShader, shadowShader));
-	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 70), vec3(1, 0, 1), mainShader, shadowShader));
-	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 60), vec3(1, 1, 0), mainShader, shadowShader));
-	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 50), vec3(1, 1, 1), mainShader, shadowShader));
-	
+	// otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 120), vec3(0, 0, 1), mainShader, shadowShader));
+	// otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 110), vec3(0, 1, 0), mainShader, shadowShader));
+	// otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 100), vec3(0, 1, 1), mainShader, shadowShader));
+	// otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 80), vec3(1, 0, 0), mainShader, shadowShader));
+	// otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 70), vec3(1, 0, 1), mainShader, shadowShader));
+	// otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 60), vec3(1, 1, 0), mainShader, shadowShader));
+	// otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 50), vec3(1, 1, 1), mainShader, shadowShader));
+	for (int i{0}; i < 10; i++)
+		otherCars.push_back(new AICar(LoadModel("car/Car-Model/Car.obj"), &map, 20, mainShader, shadowShader));
+
 	glutRepeatingTimer(2);
 	
 	printError("init arrays");
@@ -326,7 +331,10 @@ void init(void)
 
 bool debugMode{false};
 bool debugShadowMap{false};
-bool gameRunning{true};
+bool gameRunning{false};
+bool paused{false};
+bool onStart{true};
+bool dead{true};
 std::chrono::time_point start_time = std::chrono::high_resolution_clock::now();
 std::chrono::milliseconds inGameTimeSinceStart_ms = static_cast<std::chrono::milliseconds>(0);
 
@@ -339,6 +347,24 @@ void toggleDebugMode(){
 bool debugWasPressedLastFrame{false};
 bool debugShadowMapWasPressedLastFrame{false};
 bool pauseWasPressedLastFrame{false};
+bool startWasPressedLastFrame{false};
+bool difficultyWasPressedLastFrame{false};
+
+/*
+For the start screen
+*/
+const char* StartString1 = "Welcome to the Driving";
+const char* StartString2 = "Simulator.";
+const char* StartString3 = "Press SPACE to start";
+const char* StartString4 = "Difficulty: Easy";
+void drawStartScreen() {
+	my_stbtt_set_color(1, 1, 1);
+	my_stbtt_print(50, 200, StartString1, startScreenFont);
+	my_stbtt_print(50, 240, StartString2, startScreenFont);
+	my_stbtt_print(50, 300, StartString3, startScreenFont);
+	my_stbtt_print(50, 360, StartString4, startScreenFont);
+}
+
 /*
 Function that controls movement in the program
 */
@@ -358,13 +384,26 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 
 	if (glutKeyIsDown('p'))
 	{
-		if (!pauseWasPressedLastFrame)
+		if (!pauseWasPressedLastFrame && !onStart)
 		{
 			gameRunning = !gameRunning;
+			paused = !paused;
 		}
 		pauseWasPressedLastFrame = true;
 	}else{
 		pauseWasPressedLastFrame = false;	
+	}
+
+	if (glutKeyIsDown(GLUT_KEY_SPACE))
+	{
+		if (!startWasPressedLastFrame && !gameRunning && !paused && onStart)
+		{
+			gameRunning = !gameRunning;
+			dead = false;
+		}
+		startWasPressedLastFrame = true;
+	}else{
+		startWasPressedLastFrame = false;	
 	}
 
 	if (glutKeyIsDown('t'))
@@ -432,6 +471,40 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 			gameUpdate(deltaTime);
 		}
 	} else {
+		if (!gameRunning && !paused && onStart){
+			if (glutKeyIsDown(GLUT_KEY_LEFT)) {
+				if (!difficultyWasPressedLastFrame) {
+					if (strcmp("Difficulty: Easy", StartString4) == 0) {
+						StartString4 = "Difficulty: Hard";
+						playerCar->SetSpeed(60);
+					} else if (strcmp("Difficulty: Medium", StartString4) == 0) {
+						StartString4 = "Difficulty: Easy";
+						playerCar->SetSpeed(20);
+					} else if (strcmp("Difficulty: Hard", StartString4) == 0) {
+						StartString4 = "Difficulty: Medium";
+						playerCar->SetSpeed(40);
+					}
+					difficultyWasPressedLastFrame = true;
+				}
+			}
+			else if (glutKeyIsDown(GLUT_KEY_RIGHT)) {
+				if (!difficultyWasPressedLastFrame) {
+					if (strcmp("Difficulty: Easy", StartString4) == 0) {
+						StartString4 = "Difficulty: Medium";
+						playerCar->SetSpeed(40);
+					} else if (strcmp("Difficulty: Medium", StartString4) == 0) {
+						StartString4 = "Difficulty: Hard";
+						playerCar->SetSpeed(60);
+					} else if (strcmp("Difficulty: Hard", StartString4) == 0) {
+						StartString4 = "Difficulty: Easy";
+						playerCar->SetSpeed(20);
+					}
+					difficultyWasPressedLastFrame = true;
+				}
+			} else {
+				difficultyWasPressedLastFrame = false;
+			}
+		}
 		
 		if (glutKeyIsDown('a')) // Moving left
 		{
@@ -441,12 +514,6 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 		{
 			playerCar->Turn(-deltaTime);
 		}	
-		if (glutKeyIsDown('w')){
-			playerCar->setForwardSpeed(20);
-		}
-		if (glutKeyIsDown('s')){
-			playerCar->setForwardSpeed(0);
-		}
 
 		vec3 offset = vec3(40.0f, 25.0f, 0.0f);
 		vec3 cameraPosition = playerCar->GetPosition() + offset;
@@ -455,18 +522,20 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 	}
 }
 
+/*
+Function handling explosions
+*/
 int count = 200;
-static float timeCounter = 0.0f;
-
-void explode(vec3 position)
+void explode(vec3 position, Car* const car)
 {    
     glDisable(GL_DEPTH_TEST);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glUniform1i(glGetUniformLocation(instancingProgram, "tex"), 0); // Texture unit 0
 
-	timeCounter += 0.016f;
-	glUniform1f(glGetUniformLocation(instancingProgram, "time"), timeCounter);
+	car->IncreaseTimeCounter(0.016);
+
+	glUniform1f(glGetUniformLocation(instancingProgram, "time"), car->GetTimeCounter());
 
 	mat4 translation = T(position.x, 1, position.z);
 
@@ -476,18 +545,12 @@ void explode(vec3 position)
 				0, 0, 0, 1
 	);
 	
-    // Combine the translation and rotation matrices
     mat4 worldMatrix = translation * rotation;
 
-    // Print the world position for debugging
-    vec3 worldPosition = vec3(worldMatrix.m[3], worldMatrix.m[7], worldMatrix.m[11]);
-
-    // Set the transformation matrix in the shader
     glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "myMatrix"), 1, GL_TRUE, worldMatrix.m);
 	glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "projMatrix"), 1, GL_TRUE, projectionMatrix);
 	glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);
 
-    // Bind texture and draw
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, InstancingTex);
     glBindVertexArray(instanceVertexArrayObjID);    
@@ -496,41 +559,31 @@ void explode(vec3 position)
     glEnable(GL_DEPTH_TEST);
 }
 
-bool exploding = false;
-auto explosionStartTime = std::chrono::steady_clock::now();
-
+/*
+Function that handles collisions
+*/
 bool handleCollision(Car* const car, bool isPlayer){
 	if (!car->isExploding() && collisionHandler.Collides(car->GetFront().x, car->GetFront().z)) {
 		car->setExploding();
-		if (isPlayer)
+		if (isPlayer){
 			gameRunning = false;
+			dead = true;
+		}
 	}
 
 	if (car->isExploding()) {
-		auto now = std::chrono::steady_clock::now();
-		auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - car->getExplosionStartTime()).count();
-
-		if (elapsed < 1000) {  
+		if (car->TimeElapsed() < 1000) {  
 			glUseProgram(instancingProgram);
-			explode(car->GetPosition());
+			explode(car->GetPosition(), car);
 			glUseProgram(program);
 		} else {
 			car->stopExploding();
 			if (isPlayer)
 				inGameTimeSinceStart_ms = static_cast<std::chrono::milliseconds>(0);
-			timeCounter = 0.0;
 			car->SetPosition(120.0, 0.0, 120.0);
+			car->SetTimeCounter(0.0);
 		}
 		return true;
-	}
-	else {
-		// total = T(car->GetPosition().x, car->GetPosition().y, car->GetPosition().z) * Ry(car->GetRotation());
-
-		// vec3 col = vec3(1.0, 0.0, 0.0);
-		// glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-		// glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-		// glUniform1f(glGetUniformLocation(program, "texUnitYes"), 0);
-		// DrawModel(car->GetModel(), program, "in_Position", "in_Normal", NULL);
 	}
 	return false;
 }
@@ -579,7 +632,7 @@ Function that is run once every frame
 void gameUpdate(std::chrono::milliseconds deltaTime){
 	inGameTimeSinceStart_ms += deltaTime;
 	playerCar->MoveForward(deltaTime);
-	for (Car* const car : otherCars)
+	for (AICar* const car : otherCars)
 		car->MoveForward(deltaTime);
 }
 
@@ -764,6 +817,12 @@ void display(void)
 	drawEnvironment();
 	drawCars();
 	drawTimer();
+	if (!gameRunning && !playerCar->isExploding() && !paused && dead){
+		onStart = true;
+		drawStartScreen();
+	}else {
+		onStart = false;
+	}
 
 	printError("display");
 

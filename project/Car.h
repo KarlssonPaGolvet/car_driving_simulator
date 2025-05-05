@@ -1,3 +1,4 @@
+#pragma once
 #include "GL_utilities.h"
 #include "MicroGlut.h"
 #include <math.h>
@@ -13,10 +14,15 @@ class Car : public RenderObject {
     double forwardSpeed{20}; // distance per second
     double turnSpeed{2 * M_PI / 2}; // radians per second
     bool exploding{false};
+    float timeCounter = 0.0;
     std::chrono::_V2::steady_clock::time_point explosionStartTime;
 
 public:
-    void setForwardSpeed(double distancePerSecond){
+
+    [[deprecated("Only use this if you will use another constructor before object use")]]
+    Car() {};
+
+    void SetSpeed(double distancePerSecond){
         forwardSpeed = distancePerSecond;
     }
 
@@ -31,6 +37,24 @@ public:
 
     void stopExploding() {
         exploding = false;
+    }
+
+    void SetTimeCounter(float t){
+        timeCounter = t;
+    }
+
+    void IncreaseTimeCounter(float t){
+        timeCounter += t;
+    }
+
+    float GetTimeCounter(){
+        return timeCounter;
+    }
+
+    float TimeElapsed(){
+        auto now = std::chrono::steady_clock::now();
+		auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - explosionStartTime).count();
+        return elapsed;
     }
 
     std::chrono::_V2::steady_clock::time_point getExplosionStartTime() const {
@@ -53,7 +77,7 @@ public:
         return position + vec3(cos(-rotation + M_PI / 2), 0 , sin(-rotation + M_PI / 2));
     }
 
-    vec3 GetPosition(){
+    vec3 GetPosition() const {
         return position;
     }
 
@@ -86,7 +110,8 @@ public:
     }
 
     void SetRotation(double angleRad){
-        forwardDirection = Ry(angleRad) * forwardDirection;
+        forwardDirection = Ry(angleRad) * vec3{0, 0, 1};
+        rotation = angleRad;
     }
 
     void Render(){

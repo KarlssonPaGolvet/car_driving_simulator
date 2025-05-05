@@ -28,6 +28,9 @@ class RenderObject {
     Texture texture;
 
 public:
+    [[deprecated("Only use this if you will use another constructor before object use")]]
+    RenderObject() {}
+
     RenderObject(Model* const model, mat4 const mtvMatrix, Shader const shader, Shader const shadowShader, vec3 const color)
         : model{model}, mtvMatrix{mtvMatrix}, shader{shader}, shadowShader{shadowShader}, color{color}, hasTexture{false} {};
 

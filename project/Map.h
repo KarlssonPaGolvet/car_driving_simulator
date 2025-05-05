@@ -1,3 +1,4 @@
+#pragma once
 #include <fstream>
 #include <sstream>
 #include <map>
@@ -51,6 +52,7 @@ class Map{
     std::vector<Building> buildings;
     Shader mainShader;
     Shader shadowShader;
+    uint16_t roadCount{0};
 
     bool GetNextValidLine(std::ifstream& file, std::string& line, int& lineNumber) const {
         while (getline(file, line))
@@ -87,6 +89,10 @@ class Map{
     void createBuilding4();
 
 public:
+    uint16_t RoadCount() const {
+        return roadCount;
+    }
+
     void CreateNodes();
 
     void CreateRenderObjects();
@@ -134,7 +140,16 @@ public:
     }
 
     bool IsRoad(int const x, int const y){
-        return GetNode(x, y) < 100;
+        return GetNode(x, y) < 100 && GetNode(x, y) != GRASS;
+    }
+
+    bool IsStraightRoad(int const x, int const y){
+        NodeType const road = GetNode(x, y);
+        return road == ROAD_EAST_WEST || road == ROAD_NORTH_SOUTH;
+    }
+
+    bool IsRoad1D(int const index){
+        return GetNode1D(index) < 100 && GetNode1D(index) != GRASS;
     }
 
     GLuint GetTexture(int const x, int const y){
@@ -159,6 +174,14 @@ public:
 
     NodeType GetNode(unsigned int const x, unsigned int const y) const{
         return grid[x + y * gridWidth];
+    }
+
+    NodeType GetNode1D(unsigned int const index){
+        return grid[index];
+    }
+
+    vec3 GetNodePosition(unsigned int const x, unsigned int const y) const {
+        return vec3(x * 12.0f, 0.0f, y * 12.0f);
     }
 
     void LoadMapFromFile(char* filePath){

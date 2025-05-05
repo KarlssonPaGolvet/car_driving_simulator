@@ -513,13 +513,15 @@ void Map::CreateRenderObjects(){
 	{
 		for (size_t y = 0; y < gridHeight; y++)
 		{
-			if (this->IsRoad(x, y)) {
+			if (this->IsRoad(x, y) || this->GetNode(x, y) == GRASS) {
 				mat4 mtvMatrix = T(x * 12.0f, 0.0f, y * 12.0f);
 				Texture tex;
 				tex.texUnit = GL_TEXTURE0;
 				tex.texture = this->GetTexture(x, y);
 				GroundTile r = GroundTile(tileModel, mtvMatrix, mainShader, shadowShader, tex);
 				tiles.emplace_back(r);
+				if (this->GetNode(x, y) != GRASS)
+					roadCount++;
 			} else {
 
 				mat4 mtvMatrix = T(x * 12.0f, 0.0f, y * 12.0f);
