@@ -34,6 +34,9 @@ public:
     RenderObject(Model* const model, mat4 const mtvMatrix, Shader const shader, Shader const shadowShader, Texture const texture)
     : model{model}, mtvMatrix{mtvMatrix}, shader{shader}, shadowShader{shadowShader}, hasTexture{true}, texture{texture} {};
 
+    void updateMTVMatrix(mat4 const mtvMatrix){
+        this->mtvMatrix = mtvMatrix;
+    }
 
     void Render() const {
         if (hasTexture){

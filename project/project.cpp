@@ -95,7 +95,7 @@ GLuint InstancingTex;
 
 // Globals
 Model *blade, *balcony, *roof, *walls, *environment; // Windmill
-Car car;
+Car* playerCar;
 Map map;
 //Model *car;
 Model *ground, *skybox;
@@ -191,7 +191,7 @@ GLuint depthMap, depthMapFBO;
 GLuint shadWidth{8192}, shadHeight{4096};
 
 stbfont *debugFont, *timerFont;
-
+std::vector<Car*> otherCars;
 void init(void)
 {
 	unsigned int vertexBufferObjID;
@@ -210,9 +210,6 @@ void init(void)
 	roof = LoadModel("windmill/windmill-roof.obj");
 	walls = LoadModel("windmill/windmill-walls2.obj");
 
-	// Car
-	car.SetModel(LoadModel("car/Car-Model/Car.obj"));
-
 	
 	// Skybox
 	skybox = LoadModel("skybox/skyboxfull.obj");
@@ -230,22 +227,22 @@ void init(void)
 	program = loadShaders("project.vert", "project.frag");
 	instancingProgram = loadShaders("billboard-instancing.vert", "billboard-instancing.frag");
 	printError("init shader");
-
+	
 	glUseProgram(instancingProgram);
 	glGenVertexArrays(1, &instanceVertexArrayObjID);
 	glBindVertexArray(instanceVertexArrayObjID);
 	// Allocate Vertex Buffer Objects
 	glGenBuffers(1, &vertexBufferObjID);
-
+	
 	// VBO for vertex data
 	glBindBuffer(GL_ARRAY_BUFFER, vertexBufferObjID);
 	glBufferData(GL_ARRAY_BUFFER, 9*sizeof(GLfloat), instancing_vertices, GL_STATIC_DRAW);
 	glVertexAttribPointer(glGetAttribLocation(program, "in_Position"), 3, GL_FLOAT, GL_FALSE, 0, 0); 
 	glEnableVertexAttribArray(glGetAttribLocation(program, "in_Position"));
-
+	
 	
 	LoadTGATextureSimple("star1.tga", &InstancingTex);
-
+	
 	glUseProgram(program);
 	
 	glUniformMatrix4fv(glGetUniformLocation(program, "projectionMatrix"), 1, GL_TRUE, projectionMatrix);
@@ -259,7 +256,7 @@ void init(void)
 	
 	glGenFramebuffers(1, &depthMapFBO);
 	printError("shadow frame buffer creation");
-
+	
 	glGenTextures(1, &depthMap);
 	glBindTexture(GL_TEXTURE_2D, depthMap);
 	glTexImage2D(GL_TEXTURE_2D,
@@ -268,15 +265,15 @@ void init(void)
 	glTexParameteri(GL_TEXTURE_2D,
 			GL_TEXTURE_COMPARE_MODE,
 			GL_COMPARE_REF_TO_TEXTURE);
-	glTexParameteri(GL_TEXTURE_2D,
-			GL_TEXTURE_COMPARE_FUNC,
-			GL_COMPARE_REF_TO_TEXTURE);		
-	glTexParameteri(GL_TEXTURE_2D,
-		GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-	glTexParameteri(GL_TEXTURE_2D,
-		GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-	printError("shadow depth map");
-	
+			glTexParameteri(GL_TEXTURE_2D,
+				GL_TEXTURE_COMPARE_FUNC,
+				GL_COMPARE_REF_TO_TEXTURE);		
+				glTexParameteri(GL_TEXTURE_2D,
+					GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+					glTexParameteri(GL_TEXTURE_2D,
+						GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+						printError("shadow depth map");
+						
 	glBindFramebuffer(GL_FRAMEBUFFER, depthMapFBO);
 	glFramebufferTexture(GL_FRAMEBUFFER,
 		GL_DEPTH_ATTACHMENT, depthMap, 0);
@@ -288,7 +285,7 @@ void init(void)
 	// Load and compile skybox shaders
 	skyProgram = loadShaders("project-sky.vert", "project-sky.frag");
 	printError("init sky shader");
-
+	
 	glUniformMatrix4fv(glGetUniformLocation(skyProgram, "projectionMatrix"), 1, GL_TRUE, projectionMatrix);
 	glUniform1i(glGetUniformLocation(skyProgram, "texUnit"), 0);
 	
@@ -298,6 +295,30 @@ void init(void)
 	map.SetMainShader(program, "in_Position", "in_Normal", "inTexCoord", "mdlMatrix", "color", "texUnitYes");
 	map.SetShadowShader(shadowProgram, "in_Position", "mdlMatrix");
 	map.CreateRenderObjects();
+
+	// Car
+	//playerCar->SetModel(LoadModel("car/Car-Model/Car.obj"));
+	Shader mainShader;
+	mainShader.program = program;
+	mainShader.vertexVariableName = "in_Position";
+	mainShader.normalVariableName = "in_Normal";
+	mainShader.texCoordVariableName = "inTexCoord";
+	mainShader.mtvMatrixVariableName = "mdlMatrix";
+	mainShader.colorVariableName = "color";
+	mainShader.textureToggleVariableName = "texUnitYes";
+	Shader shadowShader;
+	shadowShader.program = shadowProgram;
+	shadowShader.vertexVariableName = "in_Position";
+	shadowShader.mtvMatrixVariableName = "mdlMatrix";
+	playerCar = new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 120), vec3(1, 0, 0), mainShader, shadowShader);
+	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 120), vec3(0, 0, 1), mainShader, shadowShader));
+	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 110), vec3(0, 1, 0), mainShader, shadowShader));
+	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 100), vec3(0, 1, 1), mainShader, shadowShader));
+	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 80), vec3(1, 0, 0), mainShader, shadowShader));
+	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 70), vec3(1, 0, 1), mainShader, shadowShader));
+	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 60), vec3(1, 1, 0), mainShader, shadowShader));
+	otherCars.push_back(new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 50), vec3(1, 1, 1), mainShader, shadowShader));
+	
 	glutRepeatingTimer(2);
 	
 	printError("init arrays");
@@ -312,7 +333,7 @@ std::chrono::milliseconds inGameTimeSinceStart_ms = static_cast<std::chrono::mil
 void toggleDebugMode(){
 	debugMode = !debugMode;
 	if (debugMode)
-		gameRunning = false;
+	gameRunning = false;
 }
 
 bool debugWasPressedLastFrame{false};
@@ -414,22 +435,28 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 		
 		if (glutKeyIsDown('a')) // Moving left
 		{
-			car.Turn(deltaTime);
+			playerCar->Turn(deltaTime);
 		}	
 		if (glutKeyIsDown('d')) // Moving right
 		{
-			car.Turn(-deltaTime);
+			playerCar->Turn(-deltaTime);
 		}	
+		if (glutKeyIsDown('w')){
+			playerCar->setForwardSpeed(20);
+		}
+		if (glutKeyIsDown('s')){
+			playerCar->setForwardSpeed(0);
+		}
 
 		vec3 offset = vec3(40.0f, 25.0f, 0.0f);
-		vec3 cameraPosition = car.GetPosition() + offset;
+		vec3 cameraPosition = playerCar->GetPosition() + offset;
 		vec3 up = vec3(0.0f, 1.0f, 0.0f);
-		lookAtMatrix = lookAt(cameraPosition, car.GetPosition(), up);
+		lookAtMatrix = lookAt(cameraPosition, playerCar->GetPosition(), up);
 	}
 }
 
-int count = 10;
-float slope = 0;
+int count = 200;
+static float timeCounter = 0.0f;
 
 void explode(vec3 position)
 {    
@@ -437,11 +464,11 @@ void explode(vec3 position)
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glUniform1i(glGetUniformLocation(instancingProgram, "tex"), 0); // Texture unit 0
-    a += 1;
-	b += 0.3;
 
-    // Calculate the translation matrix to position the billboard in world coordinates
-    mat4 translation = T(position.x, 1, position.z+3.5+b) * S(10 + a, 10 + a, 10 + a);
+	timeCounter += 0.016f;
+	glUniform1f(glGetUniformLocation(instancingProgram, "time"), timeCounter);
+
+	mat4 translation = T(position.x, 1, position.z);
 
 	mat4 rotation = mat4(lookAtMatrix.m[0], lookAtMatrix.m[1], lookAtMatrix.m[2], 0,
 						lookAtMatrix.m[4], lookAtMatrix.m[5], lookAtMatrix.m[6], 0,
@@ -454,14 +481,11 @@ void explode(vec3 position)
 
     // Print the world position for debugging
     vec3 worldPosition = vec3(worldMatrix.m[3], worldMatrix.m[7], worldMatrix.m[11]);
-    std::cout << "World Position: (" << worldPosition.x << ", " << worldPosition.y << ", " << worldPosition.z << ")" << std::endl;
 
     // Set the transformation matrix in the shader
     glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "myMatrix"), 1, GL_TRUE, worldMatrix.m);
 	glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "projMatrix"), 1, GL_TRUE, projectionMatrix);
 	glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);
-    glUniform1f(glGetUniformLocation(instancingProgram, "angle"), a);
-    glUniform1f(glGetUniformLocation(instancingProgram, "slope"), slope);
 
     // Bind texture and draw
     glActiveTexture(GL_TEXTURE0);
@@ -472,46 +496,58 @@ void explode(vec3 position)
     glEnable(GL_DEPTH_TEST);
 }
 
-
-
 bool exploding = false;
 auto explosionStartTime = std::chrono::steady_clock::now();
 
-/*
-Function that draws the car
-*/
-void drawCar()
-{
-	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[2]);
-
-	if (!exploding && collisionHandler.Collides(car.GetFront().x, car.GetFront().z)) {
-		exploding = true;
-		explosionStartTime = std::chrono::steady_clock::now();
-		gameRunning = false;
+bool handleCollision(Car* const car, bool isPlayer){
+	if (!car->isExploding() && collisionHandler.Collides(car->GetFront().x, car->GetFront().z)) {
+		car->setExploding();
+		if (isPlayer)
+			gameRunning = false;
 	}
 
-	if (exploding) {
+	if (car->isExploding()) {
 		auto now = std::chrono::steady_clock::now();
-		auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - explosionStartTime).count();
+		auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - car->getExplosionStartTime()).count();
 
 		if (elapsed < 1000) {  
 			glUseProgram(instancingProgram);
-			explode(car.GetPosition());
+			explode(car->GetPosition());
 			glUseProgram(program);
 		} else {
-			exploding = false; // Stop explosion 
-			car.SetPosition(120.0, 0.0, 120.0);
+			car->stopExploding();
+			if (isPlayer)
+				inGameTimeSinceStart_ms = static_cast<std::chrono::milliseconds>(0);
+			timeCounter = 0.0;
+			car->SetPosition(120.0, 0.0, 120.0);
 		}
+		return true;
 	}
 	else {
-		total = T(car.GetPosition().x, car.GetPosition().y, car.GetPosition().z) * Ry(car.GetRotation());
+		// total = T(car->GetPosition().x, car->GetPosition().y, car->GetPosition().z) * Ry(car->GetRotation());
 
-		vec3 col = vec3(1.0, 0.0, 0.0);
-		glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
-		glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
-		glUniform1f(glGetUniformLocation(program, "texUnitYes"), 0);
-		DrawModel(car.GetModel(), program, "in_Position", "in_Normal", NULL);
+		// vec3 col = vec3(1.0, 0.0, 0.0);
+		// glUniform3fv(glGetUniformLocation(program, "color"), 1, (GLfloat*)&col);
+		// glUniformMatrix4fv(glGetUniformLocation(program, "mdlMatrix"), 1, GL_TRUE, total.m);
+		// glUniform1f(glGetUniformLocation(program, "texUnitYes"), 0);
+		// DrawModel(car->GetModel(), program, "in_Position", "in_Normal", NULL);
 	}
+	return false;
+}
+
+/*
+Function that draws the cars
+*/
+void drawCars()
+{
+	glUniform1f(glGetUniformLocation(program, "specularExponent"), specularExponent[2]);
+
+	if (!handleCollision(playerCar, true))
+		playerCar->Render();
+
+	for (Car* const car : otherCars) 
+		if (!handleCollision(car, false))
+			car->Render();
 	
 }
 
@@ -542,7 +578,9 @@ Function that is run once every frame
 */
 void gameUpdate(std::chrono::milliseconds deltaTime){
 	inGameTimeSinceStart_ms += deltaTime;
-	car.MoveForward(deltaTime);	
+	playerCar->MoveForward(deltaTime);
+	for (Car* const car : otherCars)
+		car->MoveForward(deltaTime);
 }
 
 std::string formatTime(int64_t milliseconds){
@@ -588,17 +626,17 @@ void displayDebugInfo(){
 	my_stbtt_print(10, 200, "DEBUG", debugFont);
 	my_stbtt_print(10, 250, "Player Car:", debugFont);
 	float continuationPoint = my_stbtt_print(10, 300, "-x=", debugFont);
-	my_stbtt_print(continuationPoint, 300, std::to_string(car.GetPosition().x).c_str(), debugFont);
+	my_stbtt_print(continuationPoint, 300, std::to_string(playerCar->GetPosition().x).c_str(), debugFont);
 	continuationPoint = my_stbtt_print(10, 350, "-y=", debugFont);
-	my_stbtt_print(continuationPoint, 350, std::to_string(car.GetPosition().y).c_str(), debugFont);
+	my_stbtt_print(continuationPoint, 350, std::to_string(playerCar->GetPosition().y).c_str(), debugFont);
 	continuationPoint = my_stbtt_print(10, 400, "-z=", debugFont);
-	my_stbtt_print(continuationPoint, 400, std::to_string(car.GetPosition().z).c_str(), debugFont);
+	my_stbtt_print(continuationPoint, 400, std::to_string(playerCar->GetPosition().z).c_str(), debugFont);
 	continuationPoint = my_stbtt_print(10, 450, "-frontx=", debugFont);
-	my_stbtt_print(continuationPoint, 450, std::to_string(car.GetFront().x).c_str(), debugFont);
+	my_stbtt_print(continuationPoint, 450, std::to_string(playerCar->GetFront().x).c_str(), debugFont);
 	continuationPoint = my_stbtt_print(10, 500, "-fronty=", debugFont);
-	my_stbtt_print(continuationPoint, 500, std::to_string(car.GetFront().y).c_str(), debugFont);
+	my_stbtt_print(continuationPoint, 500, std::to_string(playerCar->GetFront().y).c_str(), debugFont);
 	continuationPoint = my_stbtt_print(10, 550, "-frontz=", debugFont);
-	my_stbtt_print(continuationPoint, 550, std::to_string(car.GetFront().z).c_str(), debugFont);
+	my_stbtt_print(continuationPoint, 550, std::to_string(playerCar->GetFront().z).c_str(), debugFont);
 	continuationPoint = my_stbtt_print(10, 600, "Collision Objects: ", debugFont);
 	my_stbtt_print(continuationPoint, 600, std::to_string(collisionObjects).c_str(), debugFont);
 }
@@ -615,7 +653,7 @@ void renderShadowDepthMap(){
 	float near_plane = 1.0f, far_plane = 400.5f;
 	mat4 lightProjection = ortho(-30.0f, 290.0f, -30.0f, 120.0f, near_plane, far_plane);
 	//mat4 matrixMLP = lookAt(car.GetPosition() + sunDirection * 10, car.GetPosition(), vec3(0, 1, 0));
-	matrixMLP = lightProjection * lookAt(car.GetPosition() + sunDirection * 120, car.GetPosition(), vec3(0, 1, 0));
+	matrixMLP = lightProjection * lookAt(playerCar->GetPosition() + sunDirection * 120, playerCar->GetPosition(), vec3(0, 1, 0));
 
 	
 	// Render
@@ -626,10 +664,14 @@ void renderShadowDepthMap(){
 	
 	map.RenderBuildingsShadow();
 	
-	total = T(car.GetPosition().x, car.GetPosition().y, car.GetPosition().z) * Ry(car.GetRotation());
+	playerCar->RenderNoTexture();
 
-	glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
-	DrawModel(car.GetModel(), shadowProgram, "in_Position", NULL, NULL);
+	for (Car* const car : otherCars)
+		car->RenderNoTexture();
+	// total = T(playerCar->GetPosition().x, playerCar->GetPosition().y, playerCar->GetPosition().z) * Ry(playerCar->GetRotation());
+
+	// glUniformMatrix4fv(glGetUniformLocation(shadowProgram, "mdlMatrix"), 1, GL_TRUE, total.m);
+	// DrawModel(playerCar->GetModel(), shadowProgram, "in_Position", NULL, NULL);
 	
 	// Reset for normal rendering
 	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
@@ -670,6 +712,7 @@ void displayShadowDepthMap(){
 }
 
 std::chrono::time_point lastFrameStart = std::chrono::high_resolution_clock::now();
+
 
 void display(void)
 {
@@ -719,7 +762,7 @@ void display(void)
 	glUniformMatrix4fv(glGetUniformLocation(program, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);
 
 	drawEnvironment();
-	drawCar();
+	drawCars();
 	drawTimer();
 
 	printError("display");

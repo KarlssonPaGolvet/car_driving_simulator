@@ -2,17 +2,44 @@
 #include "MicroGlut.h"
 #include <math.h>
 #include "LittleOBJLoader.h"
+#include "objects/RenderObject.h"
 #include <chrono>
 
-class Car{
+class Car : public RenderObject {
     Model* model;
     GLfloat rotation{0.0f};
     vec3 position = {120.0f, 0.0f, 120.0f};
     vec3 forwardDirection = {0.0f, 0.0f, 1.0f};
     double forwardSpeed{20}; // distance per second
     double turnSpeed{2 * M_PI / 2}; // radians per second
+    bool exploding{false};
+    std::chrono::_V2::steady_clock::time_point explosionStartTime;
 
 public:
+    void setForwardSpeed(double distancePerSecond){
+        forwardSpeed = distancePerSecond;
+    }
+
+    bool isExploding() const{
+        return exploding;
+    }
+
+    void setExploding() {
+        exploding = true;
+        explosionStartTime = std::chrono::steady_clock::now();
+    }
+
+    void stopExploding() {
+        exploding = false;
+    }
+
+    std::chrono::_V2::steady_clock::time_point getExplosionStartTime() const {
+        return explosionStartTime;
+    }
+
+    Car(Model* const  model, vec3 const position, vec3 const color, Shader const mainShader, Shader const shadowShader) 
+    : model{model}, position{position}, RenderObject(model, T(position.x, position.y, position.z), mainShader, shadowShader, color) 
+    {}
 
     vec3 GetForwardDirection(){
         return forwardDirection;
@@ -56,6 +83,20 @@ public:
             rotation += 2*M_PI;
         }
         forwardDirection = Ry(turnSpeed * static_cast<double>(time.count()) / 1000) * forwardDirection;
+    }
+
+    void SetRotation(double angleRad){
+        forwardDirection = Ry(angleRad) * forwardDirection;
+    }
+
+    void Render(){
+        updateMTVMatrix(T(GetPosition().x, GetPosition().y, GetPosition().z) * Ry(GetRotation()));
+        RenderObject::Render();
+    }
+
+    void RenderNoTexture(){
+        updateMTVMatrix(T(GetPosition().x, GetPosition().y, GetPosition().z) * Ry(GetRotation()));
+        RenderObject::RenderNoTexture();
     }
 
 };
