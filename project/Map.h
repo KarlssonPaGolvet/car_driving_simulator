@@ -9,8 +9,11 @@
 #include "objects/Building.h"
 #include "objects/GroundTile.h"
 #include "LoadTGA.h"
+#include "CollisionHandler.h"
 
-enum NodeType{
+// Enum representing the types of nodes that can appear on the map grid.
+// Values under 100 are terrain (e.g., roads, grass), 100+ are buildings (with variations).
+enum NodeType {
     ROAD_CROSS = 0,
     ROAD_EAST_WEST = 1,
     ROAD_NORTH_SOUTH = 2,
@@ -41,36 +44,46 @@ enum NodeType{
     BUILDING_4_4 = 115
 };
 
-class Map{
+// Manages a tile-based 2D map including roads, grass, and 3D buildings.
+// Provides methods for loading from file, generating visual objects, and rendering.
+class Map {
+    // Dimensions of the grid (number of tiles vertically and horizontally)
     unsigned int gridHeight, gridWidth;
+
+    // Flattened 2D array of node types (terrain/buildings)
     NodeType* grid;
-    std::map<NodeType, GLuint> NodeTypeToTextureIndex {}; // tiles + buildings
-    std::map<NodeType, mat4> BuildingNodeTypeToOffRotScaleMatrix {}; // uuuh, name tbd...
-    std::map<NodeType, Model*> BuildingNodeTypeToModel {}; // uuuh, name tbd...
-    unsigned char *mapData; // RGB
+
+    // Maps node types to their corresponding texture IDs (used for rendering)
+    std::map<NodeType, GLuint> NodeTypeToTextureIndex {};
+
+    // Maps building node types to their transform matrices (position, rotation, scale)
+    std::map<NodeType, mat4> BuildingNodeTypeToOffRotScaleMatrix {};
+
+    // Maps building node types to their loaded 3D models
+    std::map<NodeType, Model*> BuildingNodeTypeToModel {};
+
+    std::map<NodeType, vec3> BuildingNodeTypeToOffset {};
+    std::map<NodeType, vec3> BuildingNodeTypeToScaling {};
+
+    // Raw RGB map texture data for generating road/grass textures
+    unsigned char* mapData;
+
+    // Renderable tiles (ground) and buildings
     std::vector<GroundTile> tiles;
     std::vector<Building> buildings;
+
+    // Shaders used for main rendering and shadow rendering
     Shader mainShader;
     Shader shadowShader;
+
+    // Counter for number of road tiles
     uint16_t roadCount{0};
 
-    bool GetNextValidLine(std::ifstream& file, std::string& line, int& lineNumber) const {
-        while (getline(file, line))
-        {
-            lineNumber++;
-            if (line.substr(0, 2) == "//")
-            {
-                printf("Comment on line %d\n", lineNumber);
-                continue;
-            } else if (line.empty()){
-                printf("Empty line on line %d\n", lineNumber);
-                continue;
-            }
-            return true;
-        }
-        return false;
-    }
-    
+    // Reads the next non-empty, non-comment line from the given file.
+    // Returns true if a valid line was found.
+    bool GetNextValidLine(std::ifstream& file, std::string& line, int& lineNumber) const;
+
+    // Road/terrain creation methods (each defines a road variant)
     void createRoad1();
     void createRoad2();
     void createRoad3();
@@ -82,159 +95,103 @@ class Map{
     void createRoad9();
     void createRoad10();
     void createRoad11();
+
+    // Creates the grass texture and tile type
     void createGrass();
+
+    // Loads and registers different building models and their variants
     void createBuilding1();
     void createBuilding2();
     void createBuilding3();
     void createBuilding4();
 
 public:
+    // Returns the number of road tiles
     uint16_t RoadCount() const {
         return roadCount;
     }
 
+    // Initializes internal data structures for all node types (textures/models)
     void CreateNodes();
 
+    // Builds renderable tile/building objects from the map grid
     void CreateRenderObjects();
 
+    // Assigns the main shader and its uniform variable names
     void SetMainShader(GLuint program,
         const char* vertexVariableName,
         const char* normalVariableName,
         const char* texCoordVariableName,
         const char* mtvMatrixVariableName,
         const char* colorVariableName,
-        const char* textureToggleVariableName){
-            mainShader.program = program;
-            mainShader.vertexVariableName = vertexVariableName;
-            mainShader.normalVariableName = normalVariableName;
-            mainShader.texCoordVariableName = texCoordVariableName;
-            mainShader.mtvMatrixVariableName = mtvMatrixVariableName;
-            mainShader.colorVariableName = colorVariableName;
-            mainShader.textureToggleVariableName = textureToggleVariableName;
-        }
+        const char* textureToggleVariableName);
 
-    void SetShadowShader(GLuint program, const char* vertexVariableName, const char* mtvMatrixVariableName){
-            shadowShader.program = program;
-            shadowShader.vertexVariableName = vertexVariableName;
-            shadowShader.mtvMatrixVariableName = mtvMatrixVariableName;
-        }
+    // Assigns the shadow shader and its uniform variable names
+    void SetShadowShader(GLuint program, const char* vertexVariableName, const char* mtvMatrixVariableName);
 
-    void Render(){
-        for (size_t i = 0; i < tiles.size(); i++)
-        {
-            tiles.at(i).Render();
-        }
-        for (size_t i = 0; i < buildings.size(); i++)
-        {
-            buildings.at(i).Render();
-        }
-        
-    }
+    // Renders all tiles and buildings using the main shader
+    void Render();
 
-    void RenderBuildingsShadow(){
-        for (size_t i = 0; i < buildings.size(); i++)
-        {
-            buildings.at(i).RenderNoTexture();
-        }
-        
-    }
+    // Renders only buildings using the shadow shader (no textures)
+    void RenderBuildingsShadow();
 
-    bool IsRoad(int const x, int const y){
-        return GetNode(x, y) < 100 && GetNode(x, y) != GRASS;
-    }
+    // Register buildings as collision objects
+    void RegisterBuildingsCollision(CollisionHandler* colManager);
 
-    bool IsStraightRoad(int const x, int const y){
-        NodeType const road = GetNode(x, y);
-        return road == ROAD_EAST_WEST || road == ROAD_NORTH_SOUTH;
-    }
+    // Returns true if the tile at (x, y) is a road (not grass or building)
+    bool IsRoad(int x, int y);
 
-    bool IsRoad1D(int const index){
-        return GetNode1D(index) < 100 && GetNode1D(index) != GRASS;
-    }
+    // Returns true if the tile at (x, y) is a straight road (north-south or east-west)
+    bool IsStraightRoad(int x, int y);
 
-    GLuint GetTexture(int const x, int const y){
+    // Returns true if the tile at the given 1D index is a road (not grass or building)
+    bool IsRoad1D(int index);
+
+    // Returns the texture for the tile at (x, y)
+    GLuint GetTexture(int const x, int const y) {
         return NodeTypeToTextureIndex.at(GetNode(x, y));
     }
 
-    GLuint GetGrass(){
+    // Returns the texture used for grass tiles
+    GLuint GetGrass() {
         return NodeTypeToTextureIndex.at(GRASS);
     }
 
+    // Returns a pointer to the raw node grid array
     NodeType* GetGrid() const {
         return grid;
     }
 
+    // Returns map grid height in tiles
     unsigned int GetHeight() const {
         return gridHeight;
     }
 
+    // Returns map grid width in tiles
     unsigned int GetWidth() const {
         return gridWidth;
     }
 
-    NodeType GetNode(unsigned int const x, unsigned int const y) const{
+    // Returns the node type at (x, y)
+    NodeType GetNode(unsigned int const x, unsigned int const y) const {
         return grid[x + y * gridWidth];
     }
 
-    NodeType GetNode1D(unsigned int const index){
+    // Returns the node type at a 1D index into the grid
+    NodeType GetNode1D(unsigned int const index) {
         return grid[index];
     }
 
+    // Converts grid coordinates to world-space position (assuming each tile is 12x12 units)
     vec3 GetNodePosition(unsigned int const x, unsigned int const y) const {
         return vec3(x * 12.0f, 0.0f, y * 12.0f);
     }
 
-    void LoadMapFromFile(char* filePath){
-        std::ifstream file;
-        file.open(filePath);
+    // Loads map dimensions and grid layout from a file
+    void LoadMapFromFile(char* filePath);
 
-        if (file.is_open())
-        {
-            int lineNumber = 0;
-            std::string line;
-            if (GetNextValidLine(file, line, lineNumber)){
-                // get Height
-                gridHeight = std::stoi(line);
-            } else {
-                // invalid map file
-            }
-
-
-            if (GetNextValidLine(file, line, lineNumber)){
-                // get Width
-                gridWidth = std::stoi(line);
-            } else {
-                // invalid map file
-            }
-
-            grid = (NodeType*) malloc(sizeof(NodeType) * gridHeight * gridWidth);
-
-            // grid
-            int gridRow{0};
-            while (GetNextValidLine(file, line, lineNumber)){
-                std::istringstream ss(line);
-                int gridCol{0};
-                int num;
-                while (ss >> num)
-                {
-                    /* code */
-                    grid[gridCol + gridWidth * gridRow] = static_cast<NodeType>(num);
-                    gridCol++;
-                }
-                gridRow++;
-            }
-
-        }
-        else
-        {
-            // error
-        }
-
-        file.close();
-        mapData = (unsigned char*) malloc(gridHeight * gridWidth * 3);
-    }
-
-    ~Map(){
+    // Destructor: frees dynamically allocated memory
+    ~Map() {
         delete[] grid;
         delete mapData;
     }
