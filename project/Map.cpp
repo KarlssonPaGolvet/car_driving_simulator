@@ -569,6 +569,13 @@ void Map::createBuilding1() {
 	BuildingNodeTypeToOffset.emplace(BUILDING_1_2, vec3(0, 0, 0));
 	BuildingNodeTypeToOffset.emplace(BUILDING_1_3, vec3(0, 0, 0));
 	BuildingNodeTypeToOffset.emplace(BUILDING_1_4, vec3(0, 0, 0));
+
+	// Associate the rotation for all four rotated variants of Building 1.
+	BuildingNodeTypeToRotation.emplace(BUILDING_1,   0);
+	BuildingNodeTypeToRotation.emplace(BUILDING_1_2, M_PI/2);
+	BuildingNodeTypeToRotation.emplace(BUILDING_1_3, M_PI);
+	BuildingNodeTypeToRotation.emplace(BUILDING_1_4, 3*M_PI/2);
+
 }
 
 // Sets up transformations, model, and texture for Building Type 2 and its rotations.
@@ -614,6 +621,12 @@ void Map::createBuilding2() {
 	BuildingNodeTypeToOffset.emplace(BUILDING_2_3, vec3(0, -1, 0));
 	BuildingNodeTypeToOffset.emplace(BUILDING_2_4, vec3(0, -1, 0));
 
+	// Associate the rotation for all four rotated variants of Building 2.
+	BuildingNodeTypeToRotation.emplace(BUILDING_2,   0);
+	BuildingNodeTypeToRotation.emplace(BUILDING_2_2, M_PI/2);
+	BuildingNodeTypeToRotation.emplace(BUILDING_2_3, M_PI);
+	BuildingNodeTypeToRotation.emplace(BUILDING_2_4, 3*M_PI/2);
+
 }
 
 // Sets up transformations, model, and texture for Building Type 3 and its rotations.
@@ -658,6 +671,12 @@ void Map::createBuilding3() {
 	BuildingNodeTypeToOffset.emplace(BUILDING_3_2, vec3(0, 0, 0));
 	BuildingNodeTypeToOffset.emplace(BUILDING_3_3, vec3(0, 0, 0));
 	BuildingNodeTypeToOffset.emplace(BUILDING_3_4, vec3(0, 0, 0));
+
+	// Associate the rotation for all four rotated variants of Building 3.
+	BuildingNodeTypeToRotation.emplace(BUILDING_3,   0);
+	BuildingNodeTypeToRotation.emplace(BUILDING_3_2, M_PI/2);
+	BuildingNodeTypeToRotation.emplace(BUILDING_3_3, M_PI);
+	BuildingNodeTypeToRotation.emplace(BUILDING_3_4, 3*M_PI/2);
 }
 
 // Sets up transformations, model, and texture for Building Type 4 and its rotated variants.
@@ -702,6 +721,12 @@ void Map::createBuilding4() {
 	BuildingNodeTypeToOffset.emplace(BUILDING_4_2, vec3(0, 0, 0));
 	BuildingNodeTypeToOffset.emplace(BUILDING_4_3, vec3(0, 0, 0));
 	BuildingNodeTypeToOffset.emplace(BUILDING_4_4, vec3(0, 0, 0));
+
+	// Associate the rotation for all four rotated variants of Building 4.
+	BuildingNodeTypeToRotation.emplace(BUILDING_4,   0);
+	BuildingNodeTypeToRotation.emplace(BUILDING_4_2, M_PI/2);
+	BuildingNodeTypeToRotation.emplace(BUILDING_4_3, M_PI);
+	BuildingNodeTypeToRotation.emplace(BUILDING_4_4, 3*M_PI/2);
 }
 
 // Initializes and places ground tiles and buildings in the scene based on map data.
@@ -778,8 +803,8 @@ void Map::CreateRenderObjects() {
 				mtvMatrix = mtvMatrix * BuildingNodeTypeToOffRotScaleMatrix.at(this->GetNode(x, y)); // Apply building transformation
 				Building b = Building(BuildingNodeTypeToModel.at(this->GetNode(x, y)), 
 					mtvMatrix, {x * 12.0f, y * 12.0f}, mainShader, shadowShader, tex,
-					BuildingNodeTypeToOffset.at(this->GetNode(x, y)), BuildingNodeTypeToScaling.at(this->GetNode(x, y))
-					);
+					BuildingNodeTypeToOffset.at(this->GetNode(x, y)), BuildingNodeTypeToScaling.at(this->GetNode(x, y)),
+					BuildingNodeTypeToRotation.at(this->GetNode(x, y)));
 				buildings.emplace_back(b);
 			}
 		}

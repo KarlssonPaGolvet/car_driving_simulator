@@ -64,6 +64,7 @@ class Map {
 
     std::map<NodeType, vec3> BuildingNodeTypeToOffset {};
     std::map<NodeType, vec3> BuildingNodeTypeToScaling {};
+    std::map<NodeType, float> BuildingNodeTypeToRotation {};
 
     // Raw RGB map texture data for generating road/grass textures
     unsigned char* mapData;

@@ -33,12 +33,7 @@ static void AnalyzeModel(Model*const model,
 }
 class CollisionShape{
 public:
-    // virtual void Move(float const dx, float const dy){
-    //     printf("You should not see this \n");
-    // }
-    // virtual void Rotate(float const dr){
-    //     return;
-    // };
+
     virtual bool PointCollides(float const x, float const y){
         return false;
     }
@@ -176,9 +171,10 @@ class CollisionRectangle : public CollisionShape{
     void func(Line const line, uint const dimension, 
         std::tuple<vec2, vec2, vec2, vec2>const& corners, bool* collision, 
         CollisionRectangle const * const rect){
-        // 0->min, 1->max
+        
+            // 0->min, 1->max
         std::tuple<Futher, Futher> futhers{Futher(), Futher()};
-        // What??
+        
         float const rectHalfSize = (dimension == 0 ? rect->size.x : rect->size.y) / 2;
         func2(line, dimension, std::get<0>(corners), rect, &futhers);
         func2(line, dimension, std::get<1>(corners), rect, &futhers);
@@ -199,13 +195,8 @@ class CollisionRectangle : public CollisionShape{
         std::tuple<Line, Line> const lines = getAxis(onRect);
         std::tuple<vec2, vec2, vec2, vec2> const corners = getCorners(rect);
         bool collision = true;
-        //printf("Checking Collision\n");
         func(std::get<0>(lines), 0, corners, &collision, onRect);
         func(std::get<1>(lines), 1, corners, &collision, onRect);
-        if (collision) printf("Collision between {%.2f, %.2f} {%.2f, %.2f} and {%.2f, %.2f} {%.2f, %.2f}\n", 
-            rect->center.x, rect->center.y, rect->size.x, rect->size.y,
-            onRect->center.x, onRect->center.y, onRect->size.x, onRect->size.y    
-        );
         return collision;
     }
 
@@ -229,14 +220,12 @@ public:
 
     void MoveCollision(float const dx, float const dy){
         center.x += dx; center.y += dy;
-        //printf("Moved collision {%.2f, %.2f}, {%.2f, %.2f}, %.2f\n", center.x, center.y, size.x, size.y, angle);
     }
 
     void RotateCollision(float const dr){
         angle += dr;
         if (angle > 2*M_PI) angle -= 2*M_PI;
         if (angle < -2*M_PI) angle += 2*M_PI;
-        ///printf("Rotated to %.2f\n", angle);
     }
 
 
@@ -245,19 +234,23 @@ public:
     };
     
 };
-static CollisionShape* CreateCollisionShape(Model*const model, vec3 const offset, vec3 const scaling) {
+static CollisionShape* CreateCollisionShape(Model*const model, vec3 const offset, vec3 const scaling, float const rot) {
     CollisionRectangle* const rect = (CollisionRectangle*) malloc(sizeof(CollisionRectangle));
+    float const rotation = -rot;
     float min_x, min_y, max_x, max_y;
     AnalyzeModel(model, &min_x, &min_y, &max_x, &max_y, 0.2 - offset.y);
-    rect->setCenter({((max_x + min_x) / 2) + offset.x, ((max_x + min_y) / 2) + offset.z});
-    rect->setSize({(max_x - min_x) * scaling.x, (max_y - min_y) * scaling.z});
-    rect->setAngle(0);
-    printf("Created Collision Shape {%f, %f} {%f, %f}\n", min_x, min_y, max_x - min_x, max_y - min_y);
+    float const center_x = ((max_x + min_x) * scaling.x / 2) + offset.x;
+    float const center_y = ((max_x + min_y) * scaling.y / 2) + offset.z;
+    rect->setCenter({center_x * cos(rotation) - center_y * sin(rotation), center_x * sin(rotation) + center_y * cos(rotation)});
+    rotation == M_PI / 2 || rotation == 3*M_PI/2 ? 
+          rect->setSize({(max_y - min_y) * scaling.z, (max_x - min_x) * scaling.x})
+        : rect->setSize({(max_x - min_x) * scaling.x, (max_y - min_y) * scaling.z});
+    rect->setAngle(rotation);
     return reinterpret_cast<CollisionShape*>(rect);
 }
 
 static CollisionShape* CreateCollisionShape(Model*const model) {
-    return CreateCollisionShape(model, {0, 0, 0}, {1, 1, 1});
+    return CreateCollisionShape(model, {0, 0, 0}, {1, 1, 1}, 0);
 }
 
 
@@ -271,8 +264,7 @@ public:
     CollisionObject(CollisionShape*const collisionShape) : shape{collisionShape}{};
 
     void MoveCollision(float const dx, float const dy){
-        //if (dynamic_cast<CollisionRectangle*>(shape)) 
-            ((CollisionRectangle*)shape)->MoveCollision(dx, dy);
+        ((CollisionRectangle*)shape)->MoveCollision(dx, dy);
     }
 
     void RotateCollision(float const dr){
@@ -288,14 +280,10 @@ public:
 
     bool OtherCollides(CollisionObject const*const other) const {
         return reinterpret_cast<CollisionRectangle*>(shape)->RectIntersects(reinterpret_cast<CollisionRectangle*>(other->shape));
-        //return false;
     }
 
     vec2 GetCenter() const {
         return ((CollisionRectangle*)shape)->getCenter();
     }
 
-    // ~CollisionObject(){
-    //     delete shape;
-    // }
 };
