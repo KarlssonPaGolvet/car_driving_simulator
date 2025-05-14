@@ -1,4 +1,4 @@
-#pragma once
+#pragma once    // Ensure the header is only included once during compilation
 
 // Includes OpenGL utility headers and basic libraries
 #include "GL_utilities.h"               // OpenGL helper functions
@@ -24,7 +24,6 @@ class Car : public RenderObject, public CollisionObject {
     std::chrono::steady_clock::time_point explosionStartTime; // Timestamp when explosion started
 
 public:
-    // Default constructor, only to be used if overwritten by another constructor before use
     [[deprecated("Only use this if you will use another constructor before object use")]]
     Car();
 

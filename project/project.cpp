@@ -108,38 +108,8 @@ void createCollision() {
 	// Adds a border around the playable area to prevent cars from leaving the map.
 	collisionHandler.AddBorder(-4, -4, 232, 232);
 
+    // Register each building on the map as a collision object
 	map.RegisterBuildingsCollision(&collisionHandler);
-	// // Iterates over the entire map grid to set collision boxes for buildings based on their type and rotation.
-	// for (uint x = 0; x < map.GetWidth(); ++x) {
-	// 	for (uint y = 0; y < map.GetHeight(); ++y) {
-	// 		NodeType node = map.GetNode(x, y);
-
-	// 		// Depending on the node type, assign a bounding rectangle to the collision handler.
-	// 		if (node == BUILDING_1) {
-	// 			collisionHandler.AddCollisionRectangle(x * 12 - 5.5, y * 12 + 5.5, x * 12 + 5.5, y * 12 - 6);
-	// 		} else if (node == BUILDING_1_2) {
-	// 			collisionHandler.AddCollisionRectangle(x * 12 - 5.5, y * 12 + 5.5, x * 12 + 6, y * 12 - 5.5);
-	// 		} else if (node == BUILDING_1_3) {
-	// 			collisionHandler.AddCollisionRectangle(x * 12 - 5.5, y * 12 + 6, x * 12 + 5.5, y * 12 - 5.5);
-	// 		} else if (node == BUILDING_1_4) {
-	// 			collisionHandler.AddCollisionRectangle(x * 12 - 6, y * 12 + 5.5, x * 12 + 5.5, y * 12 - 5.5);
-	// 		} else if (node == BUILDING_2 || node == BUILDING_2_2 || node == BUILDING_2_3 || node == BUILDING_2_4) {
-	// 			collisionHandler.AddCollisionRectangle(x * 12 - 4, y * 12 + 4, x * 12 + 4, y * 12 - 4);
-	// 		} else if (node == BUILDING_3) {
-	// 			collisionHandler.AddCollisionRectangle(x * 12 - 5, y * 12 + 5.5, x * 12 + 7, y * 12 - 4);
-	// 		} else if (node == BUILDING_3_2) {
-	// 			collisionHandler.AddCollisionRectangle(x * 12 - 4, y * 12 + 5, x * 12 + 5.5, y * 12 - 7);
-	// 		} else if (node == BUILDING_3_3) {
-	// 			collisionHandler.AddCollisionRectangle(x * 12 - 7, y * 12 + 4, x * 12 + 5, y * 12 - 5.5);
-	// 		} else if (node == BUILDING_3_4) {virtual void Rotate(float const dr){
-    //     return;
-    // };
-	// 			collisionHandler.AddCollisionRectangle(x * 12 - 5.5, y * 12 + 7, x * 12 + 4, y * 12 - 5);
-	// 		} else if (node == BUILDING_4 || node == BUILDING_4_2 || node == BUILDING_4_3 || node == BUILDING_4_4) {
-	// 			collisionHandler.AddCollisionRectangle(x * 12 - 4, y * 12 + 4, x * 12 + 4, y * 12 - 4);
-	// 		}
-	// 	}
-	// }
 }
 
 // Variables for shadow rendering
@@ -172,10 +142,10 @@ void init(void)
 
 
     // Load skybox model
-    skybox = LoadModel("skybox/skyboxfull.obj");
+    skybox = LoadModel("Skybox/SkyBoxFull.obj");
 
     // Load skybox texture
-    LoadTGATextureSimple("skybox/SkyBoxFull.tga", &skyTex);
+    LoadTGATextureSimple("Skybox/SkyBoxFull.tga", &skyTex);
 
     // Print OpenGL driver information
     dumpInfo();
@@ -185,8 +155,8 @@ void init(void)
     printError("GL inits");
 
     // Load and compile shader programs
-    program = loadShaders("project.vert", "project.frag");
-    instancingProgram = loadShaders("billboard-instancing.vert", "billboard-instancing.frag");
+    program = loadShaders("shaders/project.vert", "shaders/project.frag");
+    instancingProgram = loadShaders("shaders/explosion.vert", "shaders/explosion.frag");
     printError("init shader");
 
     // Set up particle rendering
@@ -210,10 +180,10 @@ void init(void)
     glUniform1i(glGetUniformLocation(program, "texUnit"), 0); // Texture unit 0
 
     // Load shaders for shadow and debug rendering
-    debugDepthMapProgram = loadShaders("project-debugDepthMap.vert", "project-debugDepthMap.frag");
+    debugDepthMapProgram = loadShaders("shaders/project-debugDepthMap.vert", "shaders/project-debugDepthMap.frag");
     printError("init debug shader");
 
-    shadowProgram = loadShaders("project-shadow.vert", "project-shadow.frag");
+    shadowProgram = loadShaders("shaders/project-shadow.vert", "shaders/project-shadow.frag");
     printError("init shadow shader");
 
     // Generate framebuffer and depth map texture for shadows
@@ -224,7 +194,7 @@ void init(void)
     glBindTexture(GL_TEXTURE_2D, depthMap);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, shadWidth, shadHeight, 0, GL_DEPTH_COMPONENT, GL_FLOAT, 0);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_COMPARE_REF_TO_TEXTURE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     printError("shadow depth map");
@@ -238,7 +208,7 @@ void init(void)
     printError("shadow frame buffer configuration");
 
     // Load and compile shaders for skybox
-    skyProgram = loadShaders("project-sky.vert", "project-sky.frag");
+    skyProgram = loadShaders("shaders/project-sky.vert", "shaders/project-sky.frag");
     printError("init sky shader");
 
     glUniformMatrix4fv(glGetUniformLocation(skyProgram, "projectionMatrix"), 1, GL_TRUE, projectionMatrix);
@@ -272,11 +242,11 @@ void init(void)
     shadowShader.mtvMatrixVariableName = "mdlMatrix";
 
     // Instantiate the player's car
-    playerCar = new Car(LoadModel("car/Car-Model/Car.obj"), vec3(120, 0, 120), vec3(1, 0, 0), mainShader, shadowShader);
+    playerCar = new Car(LoadModel("Car/Car.obj"), vec3(120, 0, 120), vec3(1, 0, 0), mainShader, shadowShader);
 
     // Instantiate AI-controlled cars
     for (int i{0}; i < 10; i++){
-		AICar*const newAICar = new AICar(LoadModel("car/Car-Model/Car.obj"), &map, 20, mainShader, shadowShader); 
+		AICar*const newAICar = new AICar(LoadModel("Car/Car.obj"), &map, 20, mainShader, shadowShader); 
 		otherCars.push_back(newAICar);
 		collisionHandler.AddAICollisionObject(newAICar);
 	}
@@ -549,12 +519,16 @@ bool handleCollision(Car* const car, bool isPlayer) {
 			|| (isPlayer && collisionHandler.CollidesWithAI(car, car->GetFront().x, car->GetFront().z))
 		))
 	{
-        car->setExploding(); // Trigger explosion state
+        // Ensure not on start screen and give short grace period
+        if (!onStart && inGameTimeSinceStart_ms.count() > 500)
+        {
+            car->setExploding(); // Trigger explosion state
 
-        // If it's the player's car, stop the game and mark them as dead
-        if (isPlayer) {
-            gameRunning = false;
-            dead = true;
+            // If it's the player's car, stop the game and mark them as dead
+            if (isPlayer) {
+                gameRunning = false;
+                dead = true;
+            }
         }
     }
 

@@ -540,7 +540,7 @@ void Map::createBuilding1() {
 	BuildingNodeTypeToOffRotScaleMatrix.emplace(BUILDING_1_4,   offset * Ry(3*M_PI/2) * scaling);      // 270 degrees
 
 	// Load the 3D model for the building from an .obj file.
-	Model* model = LoadModel("cottage/Cottage_FREE.obj");
+	Model* model = LoadModel("Cottage/Cottage.obj");
 
 	// Associate all Building 1 rotations with the same model.
 	BuildingNodeTypeToModel.emplace(BUILDING_1,   model);
@@ -550,7 +550,7 @@ void Map::createBuilding1() {
 
 	// Load the texture from a TGA file for the building.
 	GLuint tex;
-	LoadTGATextureSimple("cottage/Cottage_Dirt_Base_Color.tga", &tex);
+	LoadTGATextureSimple("Cottage/Cottage.tga", &tex);
 
 	// Assign the texture to each rotation variant of Building 1.
 	NodeTypeToTextureIndex.emplace(BUILDING_1,   tex);
@@ -591,7 +591,7 @@ void Map::createBuilding2() {
 	BuildingNodeTypeToOffRotScaleMatrix.emplace(BUILDING_2_4,   offset * Ry(3*M_PI/2) * scaling);      // 270 degrees
 
 	// Load the 3D model for the building from an .obj file.
-	Model* model = LoadModel("watch-tower/Wooden-Watch-Tower/wooden_watch_tower.obj");
+	Model* model = LoadModel("Watch_Tower/Watch_Tower.obj");
 
 	// Associate all Building 2 rotations with the same model.
 	BuildingNodeTypeToModel.emplace(BUILDING_2,   model);
@@ -601,7 +601,7 @@ void Map::createBuilding2() {
 
 	// Load the texture from a TGA file for the building.
 	GLuint tex;
-	LoadTGATextureSimple("watch-tower/Wooden-Watch-Tower/textures/Wood_Tower_Col.tga", &tex);
+	LoadTGATextureSimple("Watch_Tower/Watch_Tower.tga", &tex);
 
 	// Assign the texture to each rotation variant of Building 2.
 	NodeTypeToTextureIndex.emplace(BUILDING_2,   tex);
@@ -642,7 +642,7 @@ void Map::createBuilding3() {
 	BuildingNodeTypeToOffRotScaleMatrix.emplace(BUILDING_3_4,   offset * Ry(3*M_PI/2) * scaling);      // 270 degrees
 
 	// Load the 3D model for the building from an .obj file.
-	Model* model = LoadModel("Old_House/Old_House_Files/Old_House.obj");
+	Model* model = LoadModel("Old_House/Old_House.obj");
 
 	// Associate all Building 3 rotations with the same model.
 	BuildingNodeTypeToModel.emplace(BUILDING_3,   model);
@@ -652,7 +652,7 @@ void Map::createBuilding3() {
 
 	// Load the texture from a TGA file for the building.
 	GLuint tex;
-	LoadTGATextureSimple("Old_House/Old_House_Texture/House_body.tga", &tex);
+	LoadTGATextureSimple("Old_House/Old_House.tga", &tex);
 
 	// Assign the texture to each rotation variant of Building 3.
 	NodeTypeToTextureIndex.emplace(BUILDING_3,   tex);
@@ -692,7 +692,7 @@ void Map::createBuilding4() {
 	BuildingNodeTypeToOffRotScaleMatrix.emplace(BUILDING_4_4,   offset * Ry(3*M_PI/2) * scaling);      // 270 degrees
 
 	// Load the 3D model for Building 4 from an .obj file.
-	Model* model = LoadModel("WoodHouse/WoodHouse.obj");
+	Model* model = LoadModel("Wood_House/Wood_House.obj");
 
 	// Associate the model with all four rotated variants of Building 4.
 	BuildingNodeTypeToModel.emplace(BUILDING_4,   model);
@@ -702,7 +702,7 @@ void Map::createBuilding4() {
 
 	// Load the texture from a TGA file.
 	GLuint tex;
-	LoadTGATextureSimple("WoodHouse/Diffuse.tga", &tex);
+	LoadTGATextureSimple("Wood_House/Wood_House.tga", &tex);
 
 	// Assign the same texture to all variants of Building 4.
 	NodeTypeToTextureIndex.emplace(BUILDING_4,   tex);

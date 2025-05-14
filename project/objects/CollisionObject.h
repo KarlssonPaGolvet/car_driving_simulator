@@ -42,9 +42,6 @@ public:
     }
 };
 
-
-
-
 // Sources: 
 // https://stackoverflow.com/questions/62028169/how-to-detect-when-rotated-rectangles-are-colliding-each-other
 // https://github.com/ArthurGerbelot/rect-collide/blob/master/src/index.js

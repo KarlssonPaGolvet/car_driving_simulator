@@ -1,18 +1,18 @@
-#pragma once
-#include <fstream>
-#include <sstream>
-#include <map>
-#include <vector>
+#pragma once    // Ensure the header is only included once during compilation
 
-#include "GL_utilities.h"
-#include "MicroGlut.h"
-#include "objects/Building.h"
-#include "objects/GroundTile.h"
-#include "LoadTGA.h"
-#include "CollisionHandler.h"
+#include <fstream>                // For file I/O 
+#include <sstream>                // For string stream operations 
+#include <map>                    // For storing associations between NodeType and resources 
+#include <vector>                 // For dynamic arrays
+#include "GL_utilities.h"         // Custom OpenGL utility functions
+#include "MicroGlut.h"            // GLUT wrapper for input and window handling
+#include "objects/Building.h"     // Building class representing 3D static structures
+#include "objects/GroundTile.h"   // GroundTile class representing single tiles
+#include "LoadTGA.h"              // Functionality for loading TGA texture files
+#include "CollisionHandler.h"     // Handles collision detection between objects
 
 // Enum representing the types of nodes that can appear on the map grid.
-// Values under 100 are terrain (e.g., roads, grass), 100+ are buildings (with variations).
+// Values under 100 are terrain (e.g., roads, grass), 100+ are buildings.
 enum NodeType {
     ROAD_CROSS = 0,
     ROAD_EAST_WEST = 1,
