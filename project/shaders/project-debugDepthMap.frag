@@ -8,7 +8,7 @@ uniform sampler2D depthMap;
 uniform float near_plane;
 uniform float far_plane;
 
-// Converts non-linear depth (perspective) to linear depth
+// Converts non-linear depth to linear depth
 float LinearizeDepth(float depth)
 {
     float z = depth * 2.0 - 1.0; // Convert from [0,1] to NDC [-1,1]

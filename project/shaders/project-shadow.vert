@@ -1,6 +1,6 @@
 #version 150
 
-// Vertex position input
+// Vertex position
 in vec3 in_Position;
 
 // Uniforms

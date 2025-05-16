@@ -12,7 +12,7 @@
 #include "CollisionHandler.h"     // Handles collision detection between objects
 
 // Enum representing the types of nodes that can appear on the map grid.
-// Values under 100 are terrain (e.g., roads, grass), 100+ are buildings.
+// Values under 100 are terrain (road or grass), 100+ are buildings.
 enum NodeType {
     ROAD_CROSS = 0,
     ROAD_EAST_WEST = 1,
@@ -44,32 +44,31 @@ enum NodeType {
     BUILDING_4_4 = 115
 };
 
-// Manages a tile-based 2D map including roads, grass, and 3D buildings.
-// Provides methods for loading from file, generating visual objects, and rendering.
+// Manages a tile-based 2D map including roads, grass, and 3D buildings
 class Map {
-    // Dimensions of the grid (number of tiles vertically and horizontally)
+    // Dimensions of the grid
     unsigned int gridHeight, gridWidth;
 
-    // Flattened 2D array of node types (terrain/buildings)
+    // Flattened 2D array of node types
     NodeType* grid;
 
-    // Maps node types to their corresponding texture IDs (used for rendering)
+    // Maps node types to their corresponding texture IDs
     std::map<NodeType, GLuint> NodeTypeToTextureIndex {};
 
-    // Maps building node types to their transform matrices (position, rotation, scale)
+    // Maps building node types to their transform matrices
     std::map<NodeType, mat4> BuildingNodeTypeToOffRotScaleMatrix {};
 
-    // Maps building node types to their loaded 3D models
+    // Maps building node types to their 3D models
     std::map<NodeType, Model*> BuildingNodeTypeToModel {};
 
     std::map<NodeType, vec3> BuildingNodeTypeToOffset {};
     std::map<NodeType, vec3> BuildingNodeTypeToScaling {};
     std::map<NodeType, float> BuildingNodeTypeToRotation {};
 
-    // Raw RGB map texture data for generating road/grass textures
+    // Raw RGB map texture data for generating road and grass textures
     unsigned char* mapData;
 
-    // Renderable tiles (ground) and buildings
+    // Renderable tiles and buildings
     std::vector<GroundTile> tiles;
     std::vector<Building> buildings;
 
@@ -77,14 +76,14 @@ class Map {
     Shader mainShader;
     Shader shadowShader;
 
-    // Counter for number of road tiles
+    // Counter for number of roads
     uint16_t roadCount{0};
 
     // Reads the next non-empty, non-comment line from the given file.
     // Returns true if a valid line was found.
     bool GetNextValidLine(std::ifstream& file, std::string& line, int& lineNumber) const;
 
-    // Road/terrain creation methods (each defines a road variant)
+    // Road creation
     void createRoad1();
     void createRoad2();
     void createRoad3();
@@ -97,22 +96,22 @@ class Map {
     void createRoad10();
     void createRoad11();
 
-    // Creates the grass texture and tile type
+    // Grass creation
     void createGrass();
 
-    // Loads and registers different building models and their variants
+    // Building creation
     void createBuilding1();
     void createBuilding2();
     void createBuilding3();
     void createBuilding4();
 
 public:
-    // Returns the number of road tiles
+    // Returns the number of roads
     uint16_t RoadCount() const {
         return roadCount;
     }
 
-    // Initializes internal data structures for all node types (textures/models)
+    // Initializes internal data structures for all node types
     void CreateNodes();
 
     // Builds renderable tile/building objects from the map grid
@@ -139,13 +138,13 @@ public:
     // Register buildings as collision objects
     void RegisterBuildingsCollision(CollisionHandler* colManager);
 
-    // Returns true if the tile at (x, y) is a road (not grass or building)
+    // Returns true if the tile at (x, y) is a road
     bool IsRoad(int x, int y);
 
-    // Returns true if the tile at (x, y) is a straight road (north-south or east-west)
+    // Returns true if the tile at (x, y) is a straight road
     bool IsStraightRoad(int x, int y);
 
-    // Returns true if the tile at the given 1D index is a road (not grass or building)
+    // Returns true if the tile at the given 1D index is a road
     bool IsRoad1D(int index);
 
     // Returns the texture for the tile at (x, y)
@@ -183,7 +182,7 @@ public:
         return grid[index];
     }
 
-    // Converts grid coordinates to world-space position (assuming each tile is 12x12 units)
+    // Converts grid coordinates to world-space position
     vec3 GetNodePosition(unsigned int const x, unsigned int const y) const {
         return vec3(x * 12.0f, 0.0f, y * 12.0f);
     }

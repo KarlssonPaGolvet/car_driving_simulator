@@ -11,6 +11,6 @@ uniform sampler2D texUnit;
 
 void main(void)
 {
-    // Sample the 2D skybox texture using provided coordinates
+    // Sample the 2D skybox texture
     out_Color = texture(texUnit, texCoord);
 }

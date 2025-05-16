@@ -17,28 +17,28 @@ uniform vec3 color;               // Base color if no texture is used
 uniform float texUnitYes;         // Flag to determine if texture should be used
 
 // Lighting parameters
-uniform vec3 sunDirection;        // Direction of sunlight in world space
-uniform vec3 sunColor;            // Color of the sunlight
-uniform float specularExponent;   // Shininess factor for specular reflection
-uniform mat4 lookAtMatrix;        // View matrix (used to rotate light vector into view space)
+uniform vec3 sunDirection;        // Direction of sunlight
+uniform vec3 sunColor;            // Color of sunlight
+uniform float specularExponent;   // Shininess factor
+uniform mat4 lookAtMatrix;        // View matrix 
 
 void main(void)
 {
     // Transform the sun direction into view space
     vec3 light = normalize(mat3(lookAtMatrix) * sunDirection);
 
-    // Calculate diffuse lighting using Lambert's cosine law
+    // Calculate diffuse lighting 
     float diff = max(dot(normalize(transformedNormal), light), 0.0);
 
-    // Calculate specular reflection using Phong model
+    // Calculate specular reflection 
     vec3 reflectDirection = reflect(-light, transformedNormal);
     vec3 viewDirection = normalize(-surfacePos);
     float spec = pow(max(dot(viewDirection, reflectDirection), 0.0), specularExponent);
 
-    // --- Final lighting calculation depends on y-position ---
+    // Final lighting calculation depends on y-position
     if (pos.y == 0.0)
     {
-        // For ground or flat geometry: no specular, only textured diffuse lighting
+        // For ground, use only textured diffuse lighting
         FragColor = texture(texUnit, texCoord) * diff;
     }
     else

@@ -2,7 +2,7 @@
 
 #include "GL_utilities.h"      // OpenGL utility functions
 #include "MicroGlut.h"         // GLUT wrapper
-#include "LittleOBJLoader.h"   // For loading 3D models in OBJ format
+#include "LittleOBJLoader.h"   // For loading 3D models
 
 // Represents a GLSL shader program with references to uniform/attribute variable names
 struct Shader {
@@ -15,7 +15,7 @@ struct Shader {
     const char* textureToggleVariableName;   // Name of uniform controlling whether texture is used
 } typedef Shader;
 
-// Represents a texture bound to a specific texture unit
+// Represents a texture 
 struct Texture {
     GLuint texUnit;     // Texture unit to activate
     GLuint texture;     // OpenGL texture object ID
@@ -32,26 +32,26 @@ class RenderObject {
     Texture texture;      // Texture information
 
 public:
+    // Default constructor
     [[deprecated("Only use this if you will use another constructor before object use")]]
     RenderObject() {}
 
-    // Constructor for untextured objects
+    // Main constructor for untextured objects
     RenderObject(Model* const model, mat4 const mtvMatrix, Shader const shader, Shader const shadowShader, vec3 const color)
         : model{model}, mtvMatrix{mtvMatrix}, shader{shader}, shadowShader{shadowShader}, color{color}, hasTexture{false} {}
 
-    // Constructor for textured objects
+    // Main constructor for textured objects
     RenderObject(Model* const model, mat4 const mtvMatrix, Shader const shader, Shader const shadowShader, Texture const texture)
         : model{model}, mtvMatrix{mtvMatrix}, shader{shader}, shadowShader{shadowShader}, hasTexture{true}, texture{texture} {}
 
-    // Updates the transformation matrix (e.g., for moving or rotating the object)
+    // Updates the transformation matrix
     void updateMTVMatrix(mat4 const mtvMatrix) {
         this->mtvMatrix = mtvMatrix;
     }
 
-    // Renders the object:
-    // - If textured, binds the texture and toggles the shader accordingly
-    // - If untextured, sends the solid color to the shader
+    // Renders the object
     void Render() const {
+        // Check if the object has a texture or not
         if (hasTexture) {
             glUniform1f(glGetUniformLocation(shader.program, shader.textureToggleVariableName), 1);
             glActiveTexture(texture.texUnit);

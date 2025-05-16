@@ -5,12 +5,12 @@ void CollisionHandler::AddBuildingCollisionObject(CollisionObject const* object)
     m_buildingCollisionObjects.emplace_back(object);
 }
 
-// Adds an AI collision object 
+// Adds an AI car collision object 
 void CollisionHandler::AddAICollisionObject(CollisionObject const* object) {
     m_AICollisionObjects.emplace_back(object);
 }
 
-// Sets the border of the world or a zone
+// Sets the border
 void CollisionHandler::AddBorder(float const min_x, float const min_y, float const max_x, float const max_y) {
     border.min_x = min_x;
     border.min_y = min_y;
@@ -18,14 +18,14 @@ void CollisionHandler::AddBorder(float const min_x, float const min_y, float con
     border.max_y = max_y;
 }
 
-// Checks if the given object would collide with any building or go outside the world border
+// Checks if a given object collides with a building or the border
 bool CollisionHandler::CollidesWithBuilding(CollisionObject const* object, float const x, float const y) {
-    // First, check if the object's position is out of bounds
+    // Check if the object's position is out of bounds
     if (x < border.min_x || x > border.max_x || y < border.min_y || y > border.max_y) {
         return true;
     }
 
-    // Then check collision with all registered building objects
+    // Check collision with all registered buildings
     for (auto* otherObject : m_buildingCollisionObjects) {
         if (object->OtherCollides(otherObject)) {
             return true;
@@ -35,14 +35,14 @@ bool CollisionHandler::CollidesWithBuilding(CollisionObject const* object, float
     return false; // No collisions detected
 }
 
-// Checks if the given object would collide with any AI-controlled object or border
+// Checks if a given object collides with an AI car or the border
 bool CollisionHandler::CollidesWithAI(CollisionObject const* object, float const x, float const y) {
-    // Border check
+    // Check if the object's position is out of bounds
     if (x < border.min_x || x > border.max_x || y < border.min_y || y > border.max_y) {
         return true;
     }
 
-    // Check against other AI objects
+    // Check collision with all registered AI cars
     for (auto* otherObject : m_AICollisionObjects) {
         if (object->OtherCollides(otherObject)) {
             return true;
@@ -52,12 +52,12 @@ bool CollisionHandler::CollidesWithAI(CollisionObject const* object, float const
     return false; // No collisions detected
 }
 
-// Returns total number of tracked collision objects
+// Returns total number of collision objects
 size_t CollisionHandler::GetCollisionObjectCount() const {
     return m_buildingCollisionObjects.size() + m_AICollisionObjects.size();
 }
 
-// Retrieves a collision object by index
+// Retrieves a specific collision object by index 
 CollisionObject const* CollisionHandler::GetCollisionObject(size_t const index) const {
     // If index is within building object list, return directly
     if (index < m_buildingCollisionObjects.size()) {

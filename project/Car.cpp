@@ -1,11 +1,9 @@
 #include "Car.h"
 
-// --- Constructor Definitions ---
-
-// Default constructor (marked deprecated in header, only for placeholder use)
+// Default constructor
 Car::Car() {}
 
-// Main constructor: initializes model, position, color, and shaders
+// Main constructor
 Car::Car(Model* model, vec3 position, vec3 color, Shader mainShader, Shader shadowShader)
     : model{model}, position{position},
       RenderObject(model, T(position.x, position.y, position.z), mainShader, shadowShader, color),
@@ -14,21 +12,19 @@ Car::Car(Model* model, vec3 position, vec3 color, Shader mainShader, Shader shad
     MoveCollision(position.x, position.z);
 }
 
-// --- Movement & Speed Control ---
-
 // Set the forward speed
 void Car::SetSpeed(double distancePerSecond) {
     forwardSpeed = distancePerSecond;
 }
 
-// Move the car forward by time-dependent distance
+// Move the car forward 
 void Car::MoveForward(std::chrono::milliseconds time) {
     vec3 const diff = forwardDirection * forwardSpeed * static_cast<double>(time.count()) / 1000; 
     position += diff;
     this->MoveCollision(diff.x, diff.z);
 }
 
-// Turn the car left/right based on elapsed time
+// Turn the car left or right
 void Car::Turn(std::chrono::milliseconds time) {
     double const angle = turnSpeed * static_cast<double>(time.count()) / 1000;
     rotation += angle;
@@ -42,80 +38,76 @@ void Car::Turn(std::chrono::milliseconds time) {
     this->RotateCollision(angle);
 }
 
-// Set car's orientation to a specific rotation angle (radians)
+// Set car's orientation to a specific rotation angle 
 void Car::SetRotation(double angleRad) {
     forwardDirection = Ry(angleRad) * vec3{0, 0, 1};
     rotation = angleRad;
 }
 
-// --- Explosion Handling ---
-
-// Check if the car is currently in an explosion state
+// Check if the car is currently exploding
 bool Car::isExploding() const {
     return exploding;
 }
 
-// Mark car as exploding and start the explosion timer
+// Mark car as exploding and start explosion timer
 void Car::setExploding() {
     exploding = true;
     explosionStartTime = std::chrono::steady_clock::now();
 }
 
-// End the explosion state
+// End the explosion
 void Car::stopExploding() {
     exploding = false;
 }
 
-// Manually set the internal explosion animation timer
+// Set the explosion animation timer
 void Car::SetTimeCounter(float t) {
     timeCounter = t;
 }
 
-// Add to the explosion animation timer
+// Increase the explosion animation timer
 void Car::IncreaseTimeCounter(float t) {
     timeCounter += t;
 }
 
-// Get the current value of the explosion animation timer
+// Get value of the explosion animation timer
 float Car::GetTimeCounter() {
     return timeCounter;
 }
 
-// Return the number of milliseconds since the explosion started
+// Get the time since the explosion started
 float Car::TimeElapsed() {
     auto now = std::chrono::steady_clock::now();
     auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - explosionStartTime).count();
     return elapsed;
 }
 
-// Get the stored explosion start timestamp
+// Get the explosion start time
 std::chrono::steady_clock::time_point Car::getExplosionStartTime() const {
     return explosionStartTime;
 }
 
-// --- State Getters and Setters ---
-
-// Return current forward direction vector
+// Get the forward direction vector
 vec3 Car::GetForwardDirection() {
     return forwardDirection;
 }
 
-// Return current rotation angle in radians
+// Get the rotation angle
 GLfloat Car::GetRotation() {
     return rotation;
 }
 
-// Get position in the front of the car (used for collision detection)
+// Get the position of the front of the car
 vec3 Car::GetFront() {
     return position + vec3(cos(-rotation + M_PI / 2), 0 , sin(-rotation + M_PI / 2));
 }
 
-// Get current position in world space
+// Get the car's position
 vec3 Car::GetPosition() const {
     return position;
 }
 
-// Set the car's position directly
+// Set the car's position
 void Car::SetPosition(float x, float y, float z) {
     this->MoveCollision(x - position.x, z - position.z);
     position = vec3(x, y, z);
@@ -126,12 +118,10 @@ void Car::SetModel(Model* newModel) {
     model = newModel;
 }
 
-// Get the current model pointer
+// Get the model pointer
 Model* Car::GetModel() {
     return model;
 }
-
-// --- Rendering ---
 
 // Render the car with lighting and textures
 void Car::Render() {
@@ -139,7 +129,7 @@ void Car::Render() {
     RenderObject::Render();
 }
 
-// Render the car without textures (e.g. for depth-only shadow passes)
+// Render the car without textures
 void Car::RenderNoTexture() {
     updateMTVMatrix(T(position.x, position.y, position.z) * Ry(rotation));
     RenderObject::RenderNoTexture();

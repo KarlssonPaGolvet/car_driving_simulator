@@ -3,9 +3,9 @@
 #include <cmath>
 #include <cstdlib>
 
-// Picks a random starting position from the road network
+// Selects a random starting road tile and returns its position
 vec3 AICar::GetRandomStartPos(Map* const map) {
-    // Pick a random road index
+    // Pick a random road
     unsigned int startRoad = static_cast<unsigned int>((double(std::rand()) / double(RAND_MAX)) * map->RoadCount()) + 1;
     size_t currIndex{0};
     unsigned int gridSize = map->GetHeight() * map->GetWidth();
@@ -24,7 +24,7 @@ vec3 AICar::GetRandomStartPos(Map* const map) {
     return startPos;
 }
 
-// Returns Euclidean distance from the current position to the target
+// Computes distance from current position to the target position
 double AICar::distanceToTarget() const {
     return std::sqrt(std::pow(target.x - GetPosition().x, 2) +
                      std::pow(target.z - GetPosition().z, 2));
@@ -37,11 +37,11 @@ vec3 AICar::randColor() const {
                 std::rand() / double(RAND_MAX));
 }
 
-// Constructor using a random color
+// Constructor that auto-generates a random color
 AICar::AICar(Model* const model, Map* const map, double speed, Shader const mainShader, Shader const shadowShader)
     : AICar(model, map, speed, randColor(), mainShader, shadowShader) {}
 
-// Constructor using a given color and setting up AI logic
+// Constructor with explicit color input
 AICar::AICar(Model* const model, Map* const map, double speed, vec3 const color, Shader const mainShader, Shader const shadowShader)
     : map{map}, Car(model, this->GetRandomStartPos(map), color, mainShader, shadowShader)
 {
@@ -50,7 +50,7 @@ AICar::AICar(Model* const model, Map* const map, double speed, vec3 const color,
     unsigned int const col = startCol;
     std::vector<target_option> options;
 
-    // Determine possible directions based on the map layout
+    // Determine possible directions based on the map
 
     // EAST
     if (row > 0 && map->IsRoad(col, row - 1) &&
@@ -118,14 +118,14 @@ AICar::AICar(Model* const model, Map* const map, double speed, vec3 const color,
     targetCol = target.col;
 }
 
-// MoveForward updates the car's movement and target when it reaches or overshoots its destination
+// Moves the car forward and updates target and direction upon reaching intersections
 void AICar::MoveForward(std::chrono::milliseconds time) {
     Car::MoveForward(time);
     double const newDist = distanceToTarget();
 
     // If arrived or passed the target
     if (newDist < 0.5 || newDist > prevDist) {
-        // Update current position to target
+        // Update position to target
         startCol = targetCol;
         startRow = targetRow;
         startPos = target;
@@ -219,7 +219,7 @@ void AICar::MoveForward(std::chrono::milliseconds time) {
         targetRow = target.row;
         targetCol = target.col;
     } else {
-        // Still approaching target, just update distance
+        // Update distance
         prevDist = newDist;
     }
 }

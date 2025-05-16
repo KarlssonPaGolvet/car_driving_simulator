@@ -1,7 +1,7 @@
 #version 330 core
 
 // Vertex attributes
-layout (location = 0) in vec3 aPos;        // Vertex position (clip space quad)
+layout (location = 0) in vec3 aPos;        // Vertex position
 layout (location = 1) in vec2 aTexCoords;  // Texture coordinates
 
 // Pass to fragment shader

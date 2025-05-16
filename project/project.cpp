@@ -1,24 +1,24 @@
 // This file contains the main application logic, OpenGL initializations,
-// shader setup, input handling, and rendering for the driving simulator project.
+// shader setup, input handling, and rendering for the driving simulator project
 
-#include "GL_utilities.h"           // Utility functions for working with OpenGL.
-#include "MicroGlut.h"              // Minimal GLUT-like functionality for context/window creation.
-#include <math.h>                   // Standard math library.
-#include <chrono>                   // Used for time calculations.
+#include "GL_utilities.h"           // Utility functions for working with OpenGL
+#include "MicroGlut.h"              // Minimal GLUT-like functionality
+#include <math.h>                   // Standard math library
+#include <chrono>                   // Used for time calculations
 #if defined(__GNUC__) && (__GNUC__ >= 12)
-#include <format>                   // C++20 formatting support (conditionally included).
+#include <format>                   // C++20 formatting support (conditionally included)
 #endif
 #define MAIN
-#include "LittleOBJLoader.h"        // Loads OBJ 3D models.
-#include "LoadTGA.h"                // Loads TGA textures.
-#include "VectorUtils4.h"           // Utility functions for 3D vector and matrix operations.
-#include "Car.h"                    // Player-controlled car class.
-#include "AICar.h"                  // AI-controlled car class.
-#include "Map.h"                    // World map representation.
-#include "my-stbtt/my-stbtt-lib.h"  // TrueType font rendering support.
-#include "CollisionHandler.h"       // Manages collision detection.
-#include "objects/Building.h"       // Building object representation.
-#include <iostream>                 // Standard C++ IO stream library.
+#include "LittleOBJLoader.h"        // Loads 3D models
+#include "LoadTGA.h"                // Loads TGA textures
+#include "VectorUtils4.h"           // Utility functions for vector and matrix operations
+#include "Car.h"                    // Car class
+#include "AICar.h"                  // AI-controlled car class
+#include "Map.h"                    // Map representation
+#include "my-stbtt/my-stbtt-lib.h"  // TrueType font rendering support
+#include "CollisionHandler.h"       // Manages collision detection
+#include "objects/Building.h"       // Building object representation
+#include <iostream>                 // Standard C++ IO stream library
 
 // Projection boundaries and camera frustum parameters
 #define near 1.0
@@ -31,18 +31,18 @@
 // Size of the ground tile grid in world units
 #define kGroundSize 120.0f
 
-// Global instance of the CollisionHandler, used to manage collision boundaries and checks.
+// Global instance of the CollisionHandler, used to manage collisions
 CollisionHandler collisionHandler;
 
-// Function declaration for game logic updates, called with elapsed time since last frame.
+// Function declaration for game updates, called with elapsed time since last frame
 void gameUpdate(std::chrono::milliseconds deltaTime);
 
-// Direction of the sunlight (used in lighting calculations)
+// Direction of the sunlight
 vec3 sunDirection{1.0f, 1.0f, -1.0f};
-// Color of the sunlight (orange tint)
+// Color of the sunlight
 vec3 sunColor{1.0f, 0.5f, 0.0f};
 
-// Projection matrix for 3D rendering with perspective
+// Projection matrix 
 GLfloat projectionMatrix[] = {
 	2.0f * near / (right - left), 0.0f, (right + left) / (right - left), 0.0f,
 	0.0f, 2.0f * near / (top - bottom), (top + bottom) / (top - bottom), 0.0f,
@@ -50,24 +50,24 @@ GLfloat projectionMatrix[] = {
 	0.0f, 0.0f, -1.0f, 0.0f
 };
 
-// Initial view matrix setup: positioned at (24,10,0), looking at origin, with Y up
+// Initial view matrix setup
 mat4 lookAtMatrix = lookAt(
-	24.0f, 10.0f, 0.0f,   // Eye position
-	0.0f, 10.0f, 0.0f,    // Look-at target
-	0.0f, 1.0f, 0.0f      // Up direction
+	24.0f, 10.0f, 0.0f,  
+	0.0f, 10.0f, 0.0f,  
+	0.0f, 1.0f, 0.0f  
 );
 
-// Vertex positions for a triangle used in instanced particle rendering
+// Vertex positions used for instancing of particles
 GLfloat instancing_vertices[] = {
-    -0.5f, -0.5f, 0.0f,  // Bottom left vertex
-    -0.5f,  0.5f, 0.0f,  // Top left vertex
-     0.5f, -0.5f, 0.0f   // Bottom right vertex
+    -0.5f, -0.5f, 0.0f,  
+    -0.5f,  0.5f, 0.0f, 
+     0.5f, -0.5f, 0.0f 
 };
 
-// Vertex Array Object ID for instanced rendering
+// Vertex Array Object ID for instancing
 unsigned int instanceVertexArrayObjID;
 
-// Pointer to the player-controlled car
+// Pointer to the player car
 Car* playerCar;
 
 // Global map instance containing terrain, roads, and buildings
@@ -76,18 +76,18 @@ Map map;
 // Ground and skybox models
 Model *ground, *skybox;
 
-// Transformation matrices used for various objects
+// Transformation matrices
 mat4 rot, rot2, trans, total;
 
-// Transformation matrix specifically for the skybox
+// Transformation matrix for the skybox
 mat4 skyMatrix;
 
-// Shader program handles
+// Shader programs
 GLuint program;              // Main shader
 GLuint skyProgram;           // Skybox shader
 GLuint shadowProgram;        // Shadow rendering shader
 GLuint debugDepthMapProgram; // Shader for debugging the shadow depth map
-GLuint instancingProgram;	 // Shader program used for instanced rendering
+GLuint instancingProgram;	 // Instancing shader
 
 // Texture IDs
 GLuint myTex;                // Placeholder for general texture
@@ -95,17 +95,17 @@ GLuint skyTex;               // Skybox texture
 GLuint InstancingTex;        // Texture ID used for instancing
 
 /*
-Function that draws the environment by rendering the map.
+Function that draws the environment by rendering the map
 */
 void drawEnvironment() {
 	map.Render();
 }
 
 /*
-Function that sets up collision boundaries for the game world and for each building on the map.
+Function that sets up collision boundaries for the game world and for each building on the map
 */
 void createCollision() {
-	// Adds a border around the playable area to prevent cars from leaving the map.
+	// Adds a border around the playable area to prevent cars from leaving the map
 	collisionHandler.AddBorder(-4, -4, 232, 232);
 
     // Register each building on the map as a collision object
@@ -123,14 +123,14 @@ stbfont *debugFont, *timerFont, *startScreenFont;
 std::vector<AICar*> otherCars;
 
 /*
-Function to initialize and load all models, textures, shaders, and map data
+Function to initialize and load everything
 */
 void init(void)
 {
 	std::srand(1024);
     unsigned int vertexBufferObjID;
 
-    // Initialize TrueType fonts for various debug and UI elements
+    // Initialize TrueType fonts
     my_stbtt_init();
     debugFont = my_stbtt_initfont("../common/my-stbtt/pdfonts/qumpellkano12.ttf", 50.0);
     timerFont = my_stbtt_initfont("../common/my-stbtt/pdfonts/halt.ttf", 50.0);
@@ -139,7 +139,6 @@ void init(void)
 
     // Load map data from file
     map.LoadMapFromFile("map1.map");
-
 
     // Load skybox model
     skybox = LoadModel("Skybox/SkyBoxFull.obj");
@@ -159,7 +158,7 @@ void init(void)
     instancingProgram = loadShaders("shaders/explosion.vert", "shaders/explosion.frag");
     printError("init shader");
 
-    // Set up particle rendering
+    // Set up instancing
     glUseProgram(instancingProgram);
     glGenVertexArrays(1, &instanceVertexArrayObjID);
     glBindVertexArray(instanceVertexArrayObjID);
@@ -182,7 +181,6 @@ void init(void)
     // Load shaders for shadow and debug rendering
     debugDepthMapProgram = loadShaders("shaders/project-debugDepthMap.vert", "shaders/project-debugDepthMap.frag");
     printError("init debug shader");
-
     shadowProgram = loadShaders("shaders/project-shadow.vert", "shaders/project-shadow.frag");
     printError("init shadow shader");
 
@@ -213,7 +211,6 @@ void init(void)
 
     glUniformMatrix4fv(glGetUniformLocation(skyProgram, "projectionMatrix"), 1, GL_TRUE, projectionMatrix);
     glUniform1i(glGetUniformLocation(skyProgram, "texUnit"), 0);
-
     glActiveTexture(GL_TEXTURE0);
 
     // Create map node textures, assign shaders, and render objects
@@ -222,8 +219,7 @@ void init(void)
     map.SetShadowShader(shadowProgram, "in_Position", "mdlMatrix");
     map.CreateRenderObjects();
 
-
-    // Initialize collision rectangles for the map
+    // Initialize collision rectangles
     createCollision();
 
     // Set up main and shadow shader configurations for car rendering
@@ -241,10 +237,10 @@ void init(void)
     shadowShader.vertexVariableName = "in_Position";
     shadowShader.mtvMatrixVariableName = "mdlMatrix";
 
-    // Instantiate the player's car
+    // Instantiate the player car
     playerCar = new Car(LoadModel("Car/Car.obj"), vec3(120, 0, 120), vec3(1, 0, 0), mainShader, shadowShader);
 
-    // Instantiate AI-controlled cars
+    // Instantiate AI cars
     for (int i{0}; i < 10; i++){
 		AICar*const newAICar = new AICar(LoadModel("Car/Car.obj"), &map, 20, mainShader, shadowShader); 
 		otherCars.push_back(newAICar);
@@ -266,11 +262,11 @@ bool onStart{true};             // Indicates if the game is on the start screen
 bool dead{true};                // Indicates if the player is dead
 
 // Time tracking
-std::chrono::time_point start_time = std::chrono::high_resolution_clock::now();  // Marks the initial game time
-std::chrono::milliseconds inGameTimeSinceStart_ms = static_cast<std::chrono::milliseconds>(0);  // Time since game start
+std::chrono::time_point start_time = std::chrono::high_resolution_clock::now();  // The initial game time
+std::chrono::milliseconds inGameTimeSinceStart_ms = static_cast<std::chrono::milliseconds>(0);  // Time since game started
 
 /*
-Toggles the debug mode on or off. When enabling debug mode, the game stops running.
+Toggles the debug mode on or off
 */
 void toggleDebugMode(){
 	debugMode = !debugMode;
@@ -289,10 +285,10 @@ bool difficultyWasPressedLastFrame{false};     // Tracks if the difficulty chang
 const char* StartString1 = "Welcome to the Driving";
 const char* StartString2 = "Simulator.";
 const char* StartString3 = "Press SPACE to start";
-const char* StartString4 = "Difficulty: Easy"; // This will update dynamically as difficulty changes
+const char* StartString4 = "Difficulty: Easy"; // Updated if difficulty is changed
 
 /*
-Renders the start screen with welcome message and instructions.
+Renders the start screen
 */
 void drawStartScreen() {
 	my_stbtt_set_color(1, 1, 1);  // Set font color to white
@@ -303,7 +299,7 @@ void drawStartScreen() {
 }
 
 /*
-Function that controls movement in the program
+Function that controls key presses in the program
 */
 void checkKeys(std::chrono::milliseconds deltaTime) 
 {
@@ -379,32 +375,32 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 		if (glutKeyIsDown(GLUT_KEY_DOWN)) // Move camera down
 			lookAtMatrix = T(0, 0.4, 0) * lookAtMatrix;
 
-		if (glutKeyIsDown(GLUT_KEY_LEFT)) // Rotate camera left around Y-axis
+		if (glutKeyIsDown(GLUT_KEY_LEFT)) // Rotate camera left
 			lookAtMatrix = Ry(-M_PI/200) * lookAtMatrix;
 
-		if (glutKeyIsDown(GLUT_KEY_RIGHT)) // Rotate camera right around Y-axis
+		if (glutKeyIsDown(GLUT_KEY_RIGHT)) // Rotate camera right
 			lookAtMatrix = Ry(M_PI/200) * lookAtMatrix;
 
-		if (glutKeyIsDown('x')) // Rotate camera down around X-axis
+		if (glutKeyIsDown('x')) // Rotate camera up
 			lookAtMatrix = Rx(-M_PI/200) * lookAtMatrix;
 
-		if (glutKeyIsDown('<')) // Rotate camera up around X-axis
+		if (glutKeyIsDown('<')) // Rotate camera down
 			lookAtMatrix = Rx(M_PI/200) * lookAtMatrix;
 
-		if (glutKeyIsDown('z')) // Rotate camera clockwise around Z-axis
+		if (glutKeyIsDown('z')) // Rotate camera counter-clockwise
 			lookAtMatrix = Rz(-M_PI/200) * lookAtMatrix;
 
-		if (glutKeyIsDown('c')) // Rotate camera counter-clockwise around Z-axis
+		if (glutKeyIsDown('c')) // Rotate camera clockwise
 			lookAtMatrix = Rz(M_PI/200) * lookAtMatrix;
 
-		if (glutKeyIsDown('n')) // Advance one frame in debug mode
+		if (glutKeyIsDown('n')) // Advance game one frame
 			gameUpdate(deltaTime);
 
 	} else {
 		// Game mode
 
 		if (!gameRunning && !paused && onStart){
-			// Allow difficulty selection using arrow keys on start screen
+			// Use arrow keys to choose difficulty on start screen
 
 			if (glutKeyIsDown(GLUT_KEY_LEFT)) {
 				if (!difficultyWasPressedLastFrame) {
@@ -440,7 +436,7 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 			}
 		}
 		
-		// Control car steering
+		// Control car
 		if (glutKeyIsDown('a')) // Turn left
 			playerCar->Turn(deltaTime);
 			
@@ -449,38 +445,39 @@ void checkKeys(std::chrono::milliseconds deltaTime)
 
 		// Update camera to follow the car
 		vec3 offset = vec3(40.0f, 25.0f, 0.0f); // Camera offset from car
-		vec3 cameraPosition = playerCar->GetPosition() + offset;
+		vec3 cameraPosition = playerCar->GetPosition() + offset; // Camera position 
 		vec3 up = vec3(0.0f, 1.0f, 0.0f);
-		lookAtMatrix = lookAt(cameraPosition, playerCar->GetPosition(), up);
+		lookAtMatrix = lookAt(cameraPosition, playerCar->GetPosition(), up); // View matrix
 	}
 }
 
 /*
 Function handling explosions
+Source: https://computer-graphics.se/demopage/instancing-demos.html
 */
 int count = 200; // Number of explosion particles to render
 void explode(vec3 position, Car* const car)
 {
-    // Disable depth testing so particles aren't hidden behind geometry
+    // Disable depth testing
     glDisable(GL_DEPTH_TEST);
 
-    // Enable blending to allow transparency effects in explosion
+    // Enable blending
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); // Standard alpha blending
 
-    // Set texture unit for instanced rendering shader
+    // Set texture unit for instance shader
     glUniform1i(glGetUniformLocation(instancingProgram, "tex"), 0); // Texture unit 0
 
-    // Advance the explosion animation timer for this car
-    car->IncreaseTimeCounter(0.016); // Roughly 1 frame at 60 FPS
+    // Advance the explosion animation timer
+    car->IncreaseTimeCounter(0.016); 
 
     // Send the time value to the shader to control animation
     glUniform1f(glGetUniformLocation(instancingProgram, "time"), car->GetTimeCounter());
 
-    // Translate the explosion to appear at the car's position, slightly raised above ground
+    // Translate the explosion to appear at the car's position
     mat4 translation = T(position.x, 1, position.z);
 
-    // Extract the rotation part from the camera's lookAt matrix
+    // Extract the rotation part from the camera's view matrix
     mat4 rotation = mat4(
         lookAtMatrix.m[0], lookAtMatrix.m[1], lookAtMatrix.m[2], 0,
         lookAtMatrix.m[4], lookAtMatrix.m[5], lookAtMatrix.m[6], 0,
@@ -488,10 +485,10 @@ void explode(vec3 position, Car* const car)
         0, 0, 0, 1
     );
 
-    // Final transformation matrix for the explosion particles
+    // Final transformation matrix for the particles
     mat4 worldMatrix = translation * rotation;
 
-    // Send transformation matrices to the instancing shader
+    // Send transformation matrices to the instance shader
     glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "myMatrix"), 1, GL_TRUE, worldMatrix.m);
     glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "projMatrix"), 1, GL_TRUE, projectionMatrix);
     glUniformMatrix4fv(glGetUniformLocation(instancingProgram, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);
@@ -501,7 +498,7 @@ void explode(vec3 position, Car* const car)
     glBindTexture(GL_TEXTURE_2D, InstancingTex);
     glBindVertexArray(instanceVertexArrayObjID);
 
-    // Draw the explosion as 200 instanced triangles (fire particles)
+    // Draw the explosion as 200 instanced triangles
     glDrawArraysInstanced(GL_TRIANGLES, 0, 3, count);
 
     // Restore OpenGL state
@@ -513,7 +510,7 @@ void explode(vec3 position, Car* const car)
 Function that handles collisions
 */
 bool handleCollision(Car* const car, bool isPlayer) {
-    // Check if the car is not currently exploding and has collided at its front position
+    // Check if the car is not currently exploding and has collided 
     if (!car->isExploding() 
 		&& (collisionHandler.CollidesWithBuilding(car, car->GetFront().x, car->GetFront().z) 
 			|| (isPlayer && collisionHandler.CollidesWithAI(car, car->GetFront().x, car->GetFront().z))
@@ -522,7 +519,7 @@ bool handleCollision(Car* const car, bool isPlayer) {
         // Ensure not on start screen and give short grace period
         if (!onStart && inGameTimeSinceStart_ms.count() > 500)
         {
-            car->setExploding(); // Trigger explosion state
+            car->setExploding(); // Start explosion state
 
             // If it's the player's car, stop the game and mark them as dead
             if (isPlayer) {
@@ -536,11 +533,11 @@ bool handleCollision(Car* const car, bool isPlayer) {
     if (car->isExploding()) {
         // If explosion time is less than 1 second (1000 ms), render the explosion
         if (car->TimeElapsed() < 1000) {
-            glUseProgram(instancingProgram);              // Use the particle instancing shader
-            explode(car->GetPosition(), car);             // Trigger explosion at car's position
+            glUseProgram(instancingProgram);              // Use the instance shader
+            explode(car->GetPosition(), car);             // Start explosion
             glUseProgram(program);                        // Switch back to main shader
         } else {
-            car->stopExploding();                         // End the explosion state
+            car->stopExploding();                         // End the explosion
 
             // If it was the player's car, reset in-game timer
             if (isPlayer)
@@ -569,7 +566,7 @@ void drawCars()
     // Set the specular exponent for lighting calculations in the shader
     glUniform1f(glGetUniformLocation(program, "specularExponent"), 60);
 
-    // Render the player car if it's not currently exploding (handleCollision returns false)
+    // Render the player car if it's not currently exploding
     if (!handleCollision(playerCar, true))
         playerCar->Render();
 
@@ -585,15 +582,15 @@ Function that draws the skybox
 */
 void drawSkyBox()
 {
-    // Disable depth test and face culling to make sure the skybox is always rendered in the background
+    // Disable depth test and face culling so that the skybox is always rendered in the background
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
 
-    // Copy the current camera matrix and clear translation so the skybox stays stationary relative to camera orientation
+    // Copy the current view matrix and clear translation so the skybox stays stationary
     skyMatrix = lookAtMatrix;
-    skyMatrix.m[3] = 0;   // X translation
-    skyMatrix.m[7] = 0;   // Y translation
-    skyMatrix.m[11] = 0;  // Z translation
+    skyMatrix.m[3] = 0;   
+    skyMatrix.m[7] = 0;   
+    skyMatrix.m[11] = 0;  
 
     // Send the skyMatrix to the shader
     glUniformMatrix4fv(glGetUniformLocation(skyProgram, "skyMatrix"), 1, GL_TRUE, skyMatrix.m);
@@ -602,10 +599,10 @@ void drawSkyBox()
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, skyTex);
 
-    // Render the skybox model with the sky shader
+    // Render the skybox model with the skybox shader
     DrawModel(skybox, skyProgram, "in_Position", NULL, "inTexCoord");
 
-    // Re-enable depth testing after skybox is drawn
+    // Re-enable depth testing
     glEnable(GL_DEPTH_TEST);
 }
 
@@ -613,7 +610,7 @@ void drawSkyBox()
 Function that is run once every frame
 */
 void gameUpdate(std::chrono::milliseconds deltaTime) {
-    // Add the time elapsed this frame to the total in-game time counter
+    // Add the time elapsed to the total ingame timer
     inGameTimeSinceStart_ms += deltaTime;
 
     // Move the player's car forward based on elapsed time
@@ -625,8 +622,7 @@ void gameUpdate(std::chrono::milliseconds deltaTime) {
 }
 
 /*
-Formats a duration in milliseconds into a string with the format HH:MM:SS:MMM.
-If compiled with GCC 12 or newer, uses std::format (C++20). Otherwise builds the string manually.
+Formats a duration in milliseconds into a string with the format HH:MM:SS:MMM
 */
 std::string formatTime(int64_t milliseconds) {
     const int milli = milliseconds % 1000;                           // Milliseconds (0–999)
@@ -658,20 +654,20 @@ std::string formatTime(int64_t milliseconds) {
 }
 
 /*
-Draws the in-game timer using a custom font.
+Draws the ingame timer
 */
 void drawTimer() {
-    my_stbtt_set_color(1, 0, 1); // Set text color to magenta (RGB: 1, 0, 1)
+    my_stbtt_set_color(1, 0, 1); // Set text color to magenta
     
-    // Convert elapsed time to formatted string and print it at coordinates (200, 50)
+    // Convert elapsed time to a string and print it on the screen
     my_stbtt_print(200, 50, formatTime(inGameTimeSinceStart_ms.count()).c_str(), timerFont);
 }
 
 /*
-Displays debugging information such as the player's position and collision count.
+Displays debugging information
 */
 void displayDebugInfo() {
-    size_t const collisionObjects = collisionHandler.GetCollisionObjectCount(); // Get number of registered collision rectangles
+    size_t const collisionObjects = collisionHandler.GetCollisionObjectCount(); // Get number of registered collision objects
 
     my_stbtt_set_color(1, 0, 0); // Set debug text color to red
 
@@ -679,27 +675,27 @@ void displayDebugInfo() {
     my_stbtt_print(10, 200, "DEBUG", debugFont);
     my_stbtt_print(10, 250, "Player Car:", debugFont);
 
-    // Display player's X position
+    // Display player's x position
     float continuationPoint = my_stbtt_print(10, 300, "-x=", debugFont);
     my_stbtt_print(continuationPoint, 300, std::to_string(playerCar->GetPosition().x).c_str(), debugFont);
 
-    // Display player's Y position
+    // Display player's y position
     continuationPoint = my_stbtt_print(10, 350, "-y=", debugFont);
     my_stbtt_print(continuationPoint, 350, std::to_string(playerCar->GetPosition().y).c_str(), debugFont);
 
-    // Display player's Z position
+    // Display player's z position
     continuationPoint = my_stbtt_print(10, 400, "-z=", debugFont);
     my_stbtt_print(continuationPoint, 400, std::to_string(playerCar->GetPosition().z).c_str(), debugFont);
 
-    // Display player's front vector X component
+    // Display player's front x position
     continuationPoint = my_stbtt_print(10, 450, "-frontx=", debugFont);
     my_stbtt_print(continuationPoint, 450, std::to_string(playerCar->GetFront().x).c_str(), debugFont);
 
-    // Display player's front vector Y component
+    // Display player's front y position
     continuationPoint = my_stbtt_print(10, 500, "-fronty=", debugFont);
     my_stbtt_print(continuationPoint, 500, std::to_string(playerCar->GetFront().y).c_str(), debugFont);
 
-    // Display player's front vector Z component
+    // Display player's front z position
     continuationPoint = my_stbtt_print(10, 550, "-frontz=", debugFont);
     my_stbtt_print(continuationPoint, 550, std::to_string(playerCar->GetFront().z).c_str(), debugFont);
 
@@ -707,7 +703,7 @@ void displayDebugInfo() {
     continuationPoint = my_stbtt_print(10, 600, "Collision Objects: ", debugFont);
     my_stbtt_print(continuationPoint, 600, std::to_string(collisionObjects).c_str(), debugFont);
 
-	// Display first collisionObject
+	// Display first collision object
 	continuationPoint = my_stbtt_print(10, 650, "collisionObjects[0]: ", debugFont);
     continuationPoint = my_stbtt_print(continuationPoint, 650, std::to_string(collisionHandler.GetCollisionObject(0)->GetCenter().x).c_str(), debugFont);
 	continuationPoint = my_stbtt_print(continuationPoint, 650, ", ", debugFont);
@@ -731,7 +727,7 @@ void renderShadowDepthMap() {
     // Set viewport to match shadow map resolution
     glViewport(0, 0, shadWidth, shadHeight);
 
-    // Clear only the depth buffer (no color rendering)
+    // Clear only the depth buffer
     glClear(GL_DEPTH_BUFFER_BIT);
 
     // Define near and far planes for the light's orthographic projection
@@ -742,12 +738,12 @@ void renderShadowDepthMap() {
 
     // Compute view matrix from light position looking at the player car
     matrixMLP = lightProjection * lookAt(
-        playerCar->GetPosition() + sunDirection * 120, // Light position (offset from car)
-        playerCar->GetPosition(),                      // Look-at target (the car)
+        playerCar->GetPosition() + sunDirection * 120, // Light position 
+        playerCar->GetPosition(),                      // Look-at target
         vec3(0, 1, 0)                                  // Up direction
     );
 
-    // Use the shadow shader program
+    // Use the shadow shader
     glUseProgram(shadowProgram);
 
     // Pass the combined light projection matrix to the shader
@@ -756,7 +752,7 @@ void renderShadowDepthMap() {
         1, GL_TRUE, matrixMLP.m
     );
 
-    // Render all building geometry into the shadow map (without textures)
+    // Render all building geometry into the shadow map
     map.RenderBuildingsShadow();
 
     // Render player car into the shadow map
@@ -766,7 +762,7 @@ void renderShadowDepthMap() {
     for (Car* const car : otherCars)
         car->RenderNoTexture();
 
-    // Restore framebuffer and viewport to default for regular rendering
+    // Restore framebuffer and viewport
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
     glViewport(0, 0, widthBefore, heightBefore);
 }
@@ -779,14 +775,14 @@ unsigned int quadVBO;
 Displays the contents of the shadow depth map on screen using a fullscreen quad
 */
 void displayShadowDepthMap() {
-    // Use the shader program designed to visualize the depth map
+    // Use the shader designed to visualize the depth map
     glUseProgram(debugDepthMapProgram);
 
     // Bind the shadow depth texture to texture unit 0
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, depthMap);
 
-    // Set shader uniforms for near and far planes (used to linearize depth values)
+    // Set shader uniforms for near and far planes
     glUniform1f(glGetUniformLocation(debugDepthMapProgram, "near_plane"), 1.0f);
     glUniform1f(glGetUniformLocation(debugDepthMapProgram, "far_plane"), 7.5f);
 
@@ -810,11 +806,11 @@ void displayShadowDepthMap() {
         // Upload quad vertex data to the GPU
         glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices, GL_STATIC_DRAW);
 
-        // Position attribute (location 0): 3 floats per vertex
+        // Position attribute 
         glEnableVertexAttribArray(0);
         glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
 
-        // Texture coordinate attribute (location 1): 2 floats per vertex, offset by 3 floats
+        // Texture coordinate attribute
         glEnableVertexAttribArray(1);
         glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
     }
@@ -846,7 +842,7 @@ void display(void)
 
 	printError("pre display");
 
-	// Clear the screen (color and depth buffers)
+	// Clear the screen
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 	// Handle user input
@@ -858,7 +854,7 @@ void display(void)
 
 	printError("before shadow render");
 
-	// Render scene from light's perspective to generate shadow depth map 
+	// Render shadow depth map 
 	renderShadowDepthMap();
 
 	printError("after shadow render");
@@ -874,7 +870,7 @@ void display(void)
 	glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, depthMap);
 
-	// Ensure shadow texture sampling uses the correct texture unit (GL_TEXTURE0)
+	// Ensure shadow texture sampling uses the correct texture unit
 	glActiveTexture(GL_TEXTURE0);
 	glUniform1i(glGetUniformLocation(program, "shadow"), 1);
 
@@ -890,7 +886,7 @@ void display(void)
 	glUniformMatrix4fv(glGetUniformLocation(program, "lookAtMatrix"), 1, GL_TRUE, lookAtMatrix.m);
 
 	// Render world objects
-	drawEnvironment();  // Terrain, roads, and buildings
+	drawEnvironment();  // Grass, roads and buildings
 	drawCars();         // Player and AI cars
 	drawTimer();        // Display game timer
 
@@ -920,7 +916,7 @@ void display(void)
 
 /*
 Main entry point of the program.
-Initializes OpenGL context, sets up the window and rendering, and starts the main loop.
+Initializes OpenGL context, sets up the window and rendering, and starts the main loop
 */
 int main(int argc, char *argv[])
 {
@@ -933,7 +929,7 @@ int main(int argc, char *argv[])
 	// Set OpenGL context version to 3.2
 	glutInitContextVersion(3, 2);
 
-	// Set initial window size (width x height)
+	// Set initial window size
 	glutInitWindowSize(600, 600);
 
 	// Create a window with the title "Project"
@@ -942,16 +938,16 @@ int main(int argc, char *argv[])
 	// Set a repeating timer to call the display function every 20 milliseconds
 	glutRepeatingTimer(20);
 
-	// Register the display callback function to render each frame
+	// Register the display function to render each frame
 	glutDisplayFunc(display);
 
-	// Perform initial setup (loading models, shaders, textures, etc.)
+	// Perform initial setup 
 	init();
 
-	// Start the main loop — this keeps the application running and responsive
+	// Start the main loop
 	glutMainLoop();
 
-	// This line is never reached, but included for completeness
+	// This should never be reached,
 	return 0;
 }
 
