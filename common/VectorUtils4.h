@@ -193,6 +193,80 @@
 		#endif
 	} vec2, *vec2Ptr;
 	
+// ----------- Added by lukst346 ------------------------------------------------------------------
+
+	typedef struct Line {
+		vec2 origin, direction;
+		#ifdef __cplusplus
+		Line(float const x, float const y, float const dx, float const dy)
+		: origin{x, y}, direction{dx, dy}
+		{}
+		#endif
+	} Line;
+	
+	// Rotates the given vec2 by theta clockwise 
+	vec2 Rotate(vec2 const org, float const theta);
+	// Multiplies the given vec2 by factor
+	vec2 Multiply(vec2 const org, float const factor);
+	// Multiplies the given vec2 by factor
+	vec2 Multiply(vec2 const org, float const factor);
+	// Adds org and factor together
+	vec2 Add(vec2 const org, vec2 const factor);
+	// Projects vec onto line
+	vec2 Project(vec2 const vec, Line const line);
+	// Subtracts otherVec from vec
+	vec2 Minus(vec2 const vec, vec2 const otherVec);
+	// Gets the magnitude of vec
+	float Magnitude(vec2 const vec);
+
+	#ifdef __cplusplus
+	#ifdef MAIN
+	// Rotates the given vec2 by theta clockwise 
+	vec2 Rotate(vec2 const org, float const theta){
+		return vec2(
+			org.x * cos(theta) - org.y * sin(theta),
+			org.x * sin(theta) - org.y * cos(theta)
+		);
+	}
+
+	// Multiplies the components of org by the respective components in factor 
+	vec2 Multiply(vec2 const org, vec2 const factor){
+		return vec2(org.x * factor.x, org.y * factor.y);
+	}
+	
+	// Multiplies the given vec2 by factor
+	vec2 Multiply(vec2 const org, float const factor){
+		return vec2(org.x * factor, org.y * factor);
+	}
+	
+	// Adds org and factor together
+	vec2 Add(vec2 const org, vec2 const factor){
+		return vec2(org.x + factor.x, org.y + factor.y);
+	}
+	
+	// Projects vec onto line
+	vec2 Project(vec2 const vec, Line const line){
+		float const dotProduct = line.direction.x * (vec.x - line.origin.x)
+			+ line.direction.y * (vec.y - line.origin.y);
+		return {
+			line.origin.x + line.direction.x * dotProduct,
+			line.origin.y + line.direction.y * dotProduct
+		};
+	}
+	
+	// Subtracts otherVec from vec
+	vec2 Minus(vec2 const vec, vec2 const otherVec){
+		return {vec.x - otherVec.x, vec.y - otherVec.y};
+	}
+	
+	// Gets the magnitude of vec
+	float Magnitude(vec2 const vec){
+		return std::sqrt(vec.x * vec.x + vec.y * vec.y);
+	}
+	#endif
+	#endif
+// ---------------------------------------------------------------------------------------------------
+
 	typedef struct mat3 mat3;
 	typedef struct mat4
 	{
@@ -1140,7 +1214,7 @@ mat4 ArbRotate(vec3 axis, GLfloat fi)
 		R.m[12] = 0.0; R.m[13] = 0.0; R.m[14] = 0.0;  R.m[15] = 1.0;
 	}
 
-	Rt = Transpose(R); // Transpose = Invert -> felet ej i Transpose, och det Šr en ortonormal matris
+	Rt = Transpose(R); // Transpose = Invert -> felet ej i Transpose, och det ï¿½r en ortonormal matris
 
 	Raxel = Rx(fi); // Rotate around x axis
 

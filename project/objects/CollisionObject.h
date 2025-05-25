@@ -31,256 +31,162 @@ static void AnalyzeModel(Model*const model,
     }    
     
 }
-class CollisionShape{
-public:
 
-    virtual bool PointCollides(float const x, float const y){
-        return false;
-    }
-    virtual bool LineIntersects(float const x1, float const y1, float const x2, float const y2){
-        return false;
-    }
-};
+
 
 // Sources: 
 // https://stackoverflow.com/questions/62028169/how-to-detect-when-rotated-rectangles-are-colliding-each-other
 // https://github.com/ArthurGerbelot/rect-collide/blob/master/src/index.js
-class CollisionRectangle : public CollisionShape{
+class CollisionRectangle{
     
+    // The coordinate for the center of the rectangle
     vec2 center;
+
+    // The size of the rectangle
     vec2 size;
+    
     // Radians
     float angle;
     
+    // Constructor
     CollisionRectangle(float const center_x, float const center_y, float const size_x, float const size_y, float angle) : 
         center{center_x, center_y}, size{size_x, size_y}, angle{angle}  {}
 
+    // Gets a tuple of Lines that represent the rectangles rotated x and y axis
+    std::tuple<Line, Line> getAxis() const;
+
+    // Gets a tuple of vec2 that represent the coordinates for the rotated rectangles four corners
+    std::tuple<vec2, vec2, vec2, vec2> getCorners() const;
+
     
 
-    struct Line {
-        vec2 origin, direction;
-        Line(float const x, float const y, float const dx, float const dy)
-        : origin{x, y}, direction{dx, dy}
-        {}
-    };
-
-    vec2 Rotate(vec2 const org, float const theta){
-        return vec2(
-            org.x * cos(theta) - org.y * sin(theta),
-            org.x * sin(theta) - org.y * cos(theta)
-        );
-    }
-    
-    std::tuple<Line, Line> getAxis(CollisionRectangle*const rect){
-        vec2 const OX = vec2(1, 0);
-        vec2 const OY = vec2(0, 1);
-
-        vec2 const RX = Rotate(OX, rect->angle);
-        vec2 const RY = Rotate(OY, rect->angle);
-
-        return {
-            Line(rect->center.x, rect->center.y, RX.x, RX.y),
-            Line(rect->center.x, rect->center.y, RY.x, RY.y)
-        };
-    }
-
-    vec2 Multiply(vec2 const org, vec2 const factor){
-        return vec2(org.x * factor.x, org.y * factor.y);
-    }
-
-    vec2 Multiply(vec2 const org, float const factor){
-        return vec2(org.x * factor, org.y * factor);
-    }
-
-    vec2 Add(vec2 const org, vec2 const factor){
-        return vec2(org.x + factor.x, org.y + factor.y);
-    }
-
-    std::tuple<vec2, vec2, vec2, vec2> getCorners(CollisionRectangle*const rect){
-        std::tuple<Line, Line> const axis = getAxis(rect);
-        vec2 const RX = Multiply(std::get<0>(axis).direction, rect->size.x / 2);
-        vec2 const RY = Multiply(std::get<1>(axis).direction, rect->size.y / 2);
-        return {
-            Add(Add(rect->center, RX), RY),
-            Add(Add(rect->center, RX), Multiply(RY, -1)),
-            Add(Add(rect->center, Multiply(RX, -1)), Multiply(RY, -1)),
-            Add(Add(rect->center, Multiply(RX, -1)), RY)
-        };
-    }
-
-    vec2 Project(vec2 const vec, Line const line){
-        float const dotProduct = line.direction.x * (vec.x - line.origin.x)
-            + line.direction.y * (vec.y - line.origin.y);
-        return {
-            line.origin.x + line.direction.x * dotProduct,
-            line.origin.y + line.direction.y * dotProduct
-        };
-    }
-
-    // TODO: rename
-    struct Futher{
+    // Represent a distance result from a corner projection
+    struct Distance{
         float signedDistance;
         vec2 corner;
         vec2 projected;
         bool init = false;
     };
 
-    vec2 Minus(vec2 const vec, vec2 const otherVec){
-        return {vec.x - otherVec.x, vec.y - otherVec.y};
-    }
+    // Represent maximium and minimum distances from corner projections
+    struct Limits{
+        Distance minimum, maximum;
+    };
 
-    float Magnitude(vec2 const vec){
-        return std::sqrt(vec.x * vec.x + vec.y * vec.y);
-    }
-
-    // TODO: name
-    void func2(Line const line, uint const dimension, 
+    // Projects corner onto axis of rect and updates limits if new limit
+    void GetCornerProjectionLimits(Line const axis, uint const dimension, 
         vec2 const& corner, 
         CollisionRectangle const * const rect,
-        std::tuple<Futher, Futher> * const futhers    
-    ){
-        
-        vec2 const projected = Project(corner, line);
-        vec2 const cornerProjected = Minus(projected, rect->center);
+        Limits * const limits) const;
 
-        bool const sign = (cornerProjected.x * line.direction.x) + (cornerProjected.y * line.direction.y) > 0;
-        float const signedDistance = Magnitude(cornerProjected) * (sign ? 1 : -1);
-        
-        Futher futher_min = std::get<0>(*futhers);
-        Futher futher_max = std::get<1>(*futhers);
-        if (!futher_min.init || futher_min.signedDistance > signedDistance){
-            std::get<0>(*futhers).corner = corner;
-            std::get<0>(*futhers).signedDistance = signedDistance;
-            std::get<0>(*futhers).projected = projected;
-            std::get<0>(*futhers).init = true;
-        }
-        
-        if (!futher_max.init || futher_max.signedDistance < signedDistance){
-            std::get<1>(*futhers).corner = corner;
-            std::get<1>(*futhers).signedDistance = signedDistance;
-            std::get<1>(*futhers).projected = projected;
-            std::get<1>(*futhers).init = true;
-        }
-
-    }
-
-    // TODO: name
-    void func(Line const line, uint const dimension, 
+    // Project corners onto the axis and checks if it intersects with rect 
+    void ProjectRectCornersOntoAxis(Line const axis, uint const dimension, 
         std::tuple<vec2, vec2, vec2, vec2>const& corners, bool* collision, 
-        CollisionRectangle const * const rect){
-        
-            // 0->min, 1->max
-        std::tuple<Futher, Futher> futhers{Futher(), Futher()};
-        
-        float const rectHalfSize = (dimension == 0 ? rect->size.x : rect->size.y) / 2;
-        func2(line, dimension, std::get<0>(corners), rect, &futhers);
-        func2(line, dimension, std::get<1>(corners), rect, &futhers);
-        func2(line, dimension, std::get<2>(corners), rect, &futhers);
-        func2(line, dimension, std::get<3>(corners), rect, &futhers);
+        CollisionRectangle const * const rect) const;
 
-        if (!((std::get<0>(futhers).signedDistance < 0 && std::get<1>(futhers).signedDistance > 0)
-        || abs(std::get<0>(futhers).signedDistance) < rectHalfSize
-        || abs(std::get<1>(futhers).signedDistance) < rectHalfSize))
-        {
-            *collision = false;
-        }
-        
-
-    }
-
-    bool ProjectionCollides(CollisionRectangle*const rect, CollisionRectangle*const onRect){
-        std::tuple<Line, Line> const lines = getAxis(onRect);
-        std::tuple<vec2, vec2, vec2, vec2> const corners = getCorners(rect);
-        bool collision = true;
-        func(std::get<0>(lines), 0, corners, &collision, onRect);
-        func(std::get<1>(lines), 1, corners, &collision, onRect);
-        return collision;
-    }
+    // Check if rect projected onto onRect collides
+    bool ProjectionCollides(CollisionRectangle*const rect, CollisionRectangle*const onRect) const;
 
 public:
-
+    // Sets new center point of rectangle
     void setCenter(vec2 const newCenter){
         center = newCenter;
     }
 
+    // Gets center point of rectangle
     vec2 getCenter() const{
         return center;
     }
 
+    // Sets new rectangle size
     void setSize(vec2 const newSize){
         size = newSize;
     }
 
+    // Sets new rectangle angle
     void setAngle(float const newAngle){
         angle = newAngle;
     }
 
+    // Moves collision center to {x + dx, y + dy}
     void MoveCollision(float const dx, float const dy){
         center.x += dx; center.y += dy;
     }
 
+    // Rotates collision dr radians clockwise
     void RotateCollision(float const dr){
         angle += dr;
         if (angle > 2*M_PI) angle -= 2*M_PI;
         if (angle < -2*M_PI) angle += 2*M_PI;
     }
 
-
+    // Checks if this intersects (i.e. collides) with otherRect
     bool RectIntersects(CollisionRectangle*const otherRect) {
+        // Projects both onto eachother and checks that both resulted in a collision
         return ProjectionCollides(this, otherRect) && ProjectionCollides(otherRect, this);
     };
     
 };
-static CollisionShape* CreateCollisionShape(Model*const model, vec3 const offset, vec3 const scaling, float const rot) {
+
+// Creates a Collision Rectangle based on the models vertices and provided offset, scaling and roation
+static CollisionRectangle* CreateCollisionShape(Model*const model, vec3 const offset, vec3 const scaling, float const rot){
     CollisionRectangle* const rect = (CollisionRectangle*) malloc(sizeof(CollisionRectangle));
     float const rotation = -rot;
+    
+    // Get the axis maximums and minimums of the models vertices
     float min_x, min_y, max_x, max_y;
     AnalyzeModel(model, &min_x, &min_y, &max_x, &max_y, 0.2 - offset.y);
+    
+    // Set center with scaling, offset and rotation applied
     float const center_x = ((max_x + min_x) * scaling.x / 2) + offset.x;
     float const center_y = ((max_x + min_y) * scaling.y / 2) + offset.z;
     rect->setCenter({center_x * cos(rotation) - center_y * sin(rotation), center_x * sin(rotation) + center_y * cos(rotation)});
+    
+    // Since we only do rotations in multiples of 90 degrees, we get two cases for the x-size and y-size
     rotation == M_PI / 2 || rotation == 3*M_PI/2 ? 
-          rect->setSize({(max_y - min_y) * scaling.z, (max_x - min_x) * scaling.x})
-        : rect->setSize({(max_x - min_x) * scaling.x, (max_y - min_y) * scaling.z});
+    rect->setSize({(max_y - min_y) * scaling.z, (max_x - min_x) * scaling.x})
+    : rect->setSize({(max_x - min_x) * scaling.x, (max_y - min_y) * scaling.z});
+    
+    // Set angle and return resulting collsion rectangle
     rect->setAngle(rotation);
-    return reinterpret_cast<CollisionShape*>(rect);
+    return rect;
 }
 
-static CollisionShape* CreateCollisionShape(Model*const model) {
+// Wrapper for standard models without initial offset, scaling and rotation
+static CollisionRectangle* CreateCollisionShape(Model*const model)
+{
     return CreateCollisionShape(model, {0, 0, 0}, {1, 1, 1}, 0);
 }
 
-
+// An object that can collide or be collided with
 class CollisionObject{
-    CollisionShape* shape;
+    // Shape representing the collidable area
+    CollisionRectangle* shape;
 
 public:
     [[deprecated("Only use this if you will use another constructor before object use")]]
     CollisionObject() : shape{NULL} {};
 
-    CollisionObject(CollisionShape*const collisionShape) : shape{collisionShape}{};
+    CollisionObject(CollisionRectangle*const collisionShape) : shape{collisionShape}{};
 
+    // Moves the collision shape to {x + dx, y + dy}
     void MoveCollision(float const dx, float const dy){
-        ((CollisionRectangle*)shape)->MoveCollision(dx, dy);
+        shape->MoveCollision(dx, dy);
     }
 
+    // Rotates collision shape by dr
     void RotateCollision(float const dr){
-        ((CollisionRectangle*)shape)->RotateCollision(dr);
+        shape->RotateCollision(dr);
     }
 
-    bool PointCollides(float const x, float const y){
-        return shape->PointCollides(x, y);
-    };
-    bool LineIntersects(float const x1, float const y1, float const x2, float const y2){
-        return shape->LineIntersects(x1, y1, x2, y2);
-    } 
-
+    // Checks if this collides with given collision object
     bool OtherCollides(CollisionObject const*const other) const {
-        return reinterpret_cast<CollisionRectangle*>(shape)->RectIntersects(reinterpret_cast<CollisionRectangle*>(other->shape));
+        return shape->RectIntersects(other->shape);
     }
 
+    // Gets the center of the collision shape
     vec2 GetCenter() const {
-        return ((CollisionRectangle*)shape)->getCenter();
+        return shape->getCenter();
     }
 
 };
